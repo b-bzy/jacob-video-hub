@@ -11,9 +11,11 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 COVER = ROOT / "jacob-cover"
-STATE = Path(os.environ.get("JACOB_STATE_ROOT") or Path.home() / ".local/state/jacob-video-hub") / "cover"
 sys.path.insert(0, str(COVER / "tools"))
 import pick_style
+from authorized_packs import directory
+
+STATE = pick_style.STATE.parent
 
 
 def read(path):
@@ -23,7 +25,7 @@ def read(path):
 def candidates():
     complete = [
         name for name in pick_style.complete_packs()
-        if all((COVER / "styles" / name / file).is_file()
+        if all((directory(name) / file).is_file()
                for file in ("font.ttf", "bg-16x9.png", "bg-4x3.png"))
     ]
     return list(reversed(pick_style.build_order(complete)))
@@ -64,6 +66,7 @@ def run():
     cli.add_argument("--replace", action="store_true")
     cli.add_argument("--record", metavar="STYLE")
     cli.add_argument("--covers", type=Path, help="本期通过分层排版检查的目录，登记时使用")
+    cli.add_argument("--chosen", action="store_true", help="人工已选款，可登记本轮尚未使用的款式")
     args = cli.parse_args()
     with args.source.open("rb") as stream:
         key = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -87,6 +90,8 @@ def run():
         fcntl.flock(lock, fcntl.LOCK_EX)
         videos, used = history()
         selected = choose(key, args.replace, order, videos, used)
+        if args.chosen and args.record in order and args.record not in used and (key not in videos or args.replace):
+            selected = args.record
         if args.record not in (selected, videos.get(key)):
             cli.error("该款已用或轮播顺序变化，请重新选款")
         state = read(path)

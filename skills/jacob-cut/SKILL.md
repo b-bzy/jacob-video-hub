@@ -40,6 +40,8 @@ description: 知识类口播视频的剪辑与包装总流程：定变量 → �
 
 ## 工程总控入口
 
+录屏教程可在选定音轨后运行 `python3 -B scripts/workflow.py 工程目录 screen-scan`，人工确认静默操作与回显，按[操作保护和局部遮挡](references/screen-guard.md)填写本期记录。粗剪前后用 `screen-check` 核对剪口、限速和遮挡底片。敏感信息用合成字段演练，保留未遮挡参照在本机。自动清晰度建议见[按区域判断](references/26-enhance.md)，缺测量时核对实际内容裁区。
+
 要把已复核的单镜试剪移入新工程，先看[试剪导入与恢复](references/17-trial-project.md)。原工程不变，新工程逐步重核。
 
 正式剪辑或续剪先读 [工程使用说明](references/11-workflow.md)。在作品过程目录建独立工程。首次用 `python3 scripts/workflow.py 工程目录 init --source 原片路径 --fps 正文帧率 --visual-mode 剪法 --goal 本次范围`，已有工程按 resume 返回的目录运行 `python3 scripts/workflow.py 工程目录 status --json`。加载 project.json、style.json 和唯一的 正文.json，按 next 处理。原片初案、单项诊断或独立小样仍可走对应步骤。

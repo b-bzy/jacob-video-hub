@@ -19,14 +19,14 @@ RELEASES = {
         "entry": "scripts/choices.py",
         "version": "0.2.0-rc.2",
         "commit": "bf4b844a27a6d91e0b21717dfba3376a4c66886b",
-        "content": "18de83fc5e7d160ecc3e4c392fecda2fb93af8342c29c5beb0f5783d07397ad0",
+        "content": "fc6e4f91d3ce48fb6425f4b3a5a9023ba1181ebf2d54cba26b02fcdb83a7f77d",
     },
     "layout": {
         "name": "jacob-layout",
         "entry": "scripts/run.py",
         "version": "2.1.0-rc.2",
         "commit": "2e3d7dad1de6271f7d8d431cceced695a8b29d3f",
-        "content": "f2fa57e9565eb10c18056e63b44779bcd1a4d83b969f9499f75073ded546044a",
+        "content": "cfe976434297a579cd234c3393f97d4c0271e76b7e7849e4875e49b593c9eb04",
     },
 }
 MASKS = (

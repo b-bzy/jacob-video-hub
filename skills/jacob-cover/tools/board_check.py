@@ -48,7 +48,7 @@ def check_aspect(cfg, aspect, verbose=False):
         return problems, warns, {"nodes": "n/a"}
 
     _, meta = diagram.generate(shape, board.get("content", {}), bw, bh,
-                               SKILL / "styles" / cfg.get("style", "studio") / "font.ttf",
+                               layout.directory(cfg.get("style", "studio")) / "font.ttf",
                                layout.THEME, return_meta=True,
                                fs_boost=(2048 / 1280 if aspect == "16x9" else 1.0))
     boxes = meta["boxes"]

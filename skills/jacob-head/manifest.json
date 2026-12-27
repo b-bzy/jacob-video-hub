@@ -71,5 +71,16 @@
     "input": "canvas rectangles in source pixels",
     "schema": 1,
     "approval": false
+  },
+  "opening_tools": {
+    "selection": "scripts/select_opening.py",
+    "artwork": "scripts/hero_candidates.py",
+    "presenter": "scripts/clean_presenter.py",
+    "synthetic": "scripts/sample_openings.py",
+    "guide": "references/opening-tools.md",
+    "optional": [
+      "Local RVM FP32 ONNX with ONNX Runtime and OpenCV, or a synchronized grayscale mask video",
+      "User-provided background image"
+    ]
   }
 }

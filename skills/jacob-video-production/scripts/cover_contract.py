@@ -11,6 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COVER = ROOT / "jacob-cover"
+sys.path.insert(0, str(COVER / "tools"))
+import authorized_packs
+
 SIZES = {"4x3": [1280, 960], "3x4": [960, 1280], "16x9": [1280, 720], "9x16": [1080, 1920]}
 RECEIPT = "封面验收.json"
 METRICS = "版式实测.json"
@@ -70,12 +73,24 @@ def validate(cfg, *, draft=False):
         for aspect in SIZES:
             source = board.get("images", {}).get(aspect) or board.get("image")
             require(source and Path(source).is_file(), f"缺少 {aspect} 内容板")
+    if board["type"] == "evidence":
+        if not draft:
+            require(board.get("crop_confirmed") is True, "请先确认原片裁区")
+            require(board.get("evidence_sha256"), "正式证据板缺少已确认的裁区摘要")
+        if "evidence_sha256" in board:
+            require(not board.get("images") and board.get("image") and not Path(board["image"]).is_symlink()
+                    and digest(Path(board["image"])) == board["evidence_sha256"],
+                    "已选证据裁区图有变化，请重新选择")
     require(not ({"background", "bg", "portrait_path", "portrait_image", "theme", "full_bleed"} & set(cfg)),
             "请只用风格包和场景选项，禁止整图替代或覆盖人物、背景")
     style = cfg["style"]
     require(style not in ("auto", "random", ".", "..", "_placeholder") and Path(style).name == style,
             "请先按本期轮播记录锁定实际风格包")
-    pack = COVER / "styles" / style
+    imported = style != "studio"
+    if imported:
+        require(cfg.get("pack_sha256"), "导入风格需要固定授权清单摘要，请重新生成配置")
+        require(not cfg.get("brand") and not cfg.get("scene"), "导入包仅允许包内图标和背景")
+    pack, _ = authorized_packs.checked(style, cfg.get("pack_sha256"))
     scene = cfg.get("scene")
     if scene:
         require(Path(scene).name == scene and scene not in (".", "..", "_placeholder"), "背景场景名无效")
@@ -89,11 +104,19 @@ def validate(cfg, *, draft=False):
             file = back / "bg-3x4.png"
         sources[aspect] = file
     for key, file in sources.items():
-        require(file.is_file() and file.resolve().is_relative_to(pack.resolve()),
+        require(file.is_file() and not file.is_symlink() and file.resolve().is_relative_to(pack.resolve()),
                 f"缺少本款原始素材或引用越界 {key}")
-    for i, icon in enumerate(cfg.get("icons", [])):
-        file = (COVER / "icons" / icon).resolve()
-        require(file.is_file() and file.parent in (COVER / "icons", COVER / "brand-logos"),
+    icons = cfg.get("icons", [])
+    if imported:
+        sources["pack"] = pack / "授权清单.json"
+        require(isinstance(icons, list) and len(icons) <= 2 and (not icons or board["type"] == "list"),
+                "仅清单内容板支持最多两个图标")
+    for i, icon in enumerate(icons):
+        if imported:
+            require(Path(icon).name == icon and icon.endswith(".png"), "无效的图标名")
+        file = ((pack if imported else COVER) / "icons" / icon).resolve()
+        allowed = (pack / "icons",) if imported else (COVER / "icons", COVER / "brand-logos")
+        require(file.is_file() and file.parent in allowed,
                 "图标必须来自 Jacob Cover 的本机图标库")
         sources[f"icon-{i}"] = file
     return sources
@@ -125,7 +148,12 @@ def replay(cfg, stage, *, draft=False):
     files = validate(cfg, draft=draft)
     video = Path(cfg["video"])
     require(video.is_file() and digest(video) == cfg["video_sha256"], "本期原片与配置不一致")
-    assets = {name: {"path": str(p.relative_to(COVER)), "sha256": digest(p)}
+
+    def asset_name(path):
+        return (str(path.relative_to(COVER)) if path.is_relative_to(COVER)
+                else "local/" + str(path.relative_to(authorized_packs.LIBRARY.resolve())))
+
+    assets = {name: {"path": asset_name(p), "sha256": digest(p)}
               for name, p in files.items()}
     spec = stage / "config.json"
     write(spec, dict(cfg, output_dir=str(stage)))
@@ -134,6 +162,8 @@ def replay(cfg, stage, *, draft=False):
                                 capture_output=True, check=False)
         require(result.returncode == 0 and "ALL PASS" in result.stdout and "warn:" not in result.stdout,
                 result.stderr or result.stdout or tool)
+    if cfg.get("pack_sha256"):
+        authorized_packs.checked(cfg["style"], cfg["pack_sha256"])
     metrics = read(stage / METRICS)
     from PIL import Image
     with Image.open(files["portrait"]) as original:

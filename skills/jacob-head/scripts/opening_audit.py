@@ -123,11 +123,38 @@ def visuals(path, source, style, count):
     return result
 
 
+def verify_hero(path, original, style):
+    """Compare the decoded first shot and full reveal against the bound artwork."""
+    import numpy as np
+    from PIL import Image, ImageOps
+
+    w, h = (180, 320) if style == "07" else (320, 180)
+    points = [0, 3, 97, 120, 150, 194]
+    filters = "+".join(f"eq(n,{i})" for i in points)
+    raw = decode(path, [], ["-an", "-vf", f"select='{filters}',scale={w}:{h}",
+                              "-fps_mode", "passthrough", "-frames:v", str(len(points)),
+                              "-pix_fmt", "rgb24", "-f", "rawvideo"])
+    need(len(raw) == len(points)*w*h*3, "缺少首镜或主图复验帧")
+    with Image.open(original) as img:
+        ref = ImageOps.exif_transpose(img).convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
+    diff = np.abs(np.frombuffer(raw, np.uint8).reshape(len(points), h, w, 3).astype(float)
+                  - np.asarray(ref))
+    for frame, delta in zip(points, diff):
+        regions = (delta, delta[:h//12], delta[-h//12:], delta[:, :w//12], delta[:, -w//12:])
+        need(delta.mean() < 10 and max(r.mean() for r in regions) < 18,
+             f"第 {frame} 帧主图或边界变化，请复核裁切、叠字和来源")
+    return points
+
+
 def audit(req, root, path, plan):
     mapping = plan["mapping"]
     style = req["style"]
     source = root / req["config"]["video"] if "video" in req["config"] else None
     visual = visuals(path, source, style, plan["frames"])
+    if req["config"].get("cover_has_title"):
+        from hero_candidates import check_artwork
+        name = check_artwork(root, req["config"], style)
+        visual["hero_frames"] = verify_hero(path, root / name, style)
     if not mapping["voice"]:
         return visual, []
     delay = mapping["voice_delay_frames"]

@@ -189,6 +189,14 @@ def check_crop(box, w, h):
     return x, y, x + cw, y + ch
 
 
+def still_mask(path):
+    """Explicit fixed cutouts, e.g. motionless synthetic silhouettes in fixtures."""
+    with I.open(path) as mask:
+        if mask.mode != "L" or mask.width != mask.height or mask.getextrema() != (0, 255):
+            raise ValueError("固定蒙版须为同时包含黑白像素的正方形灰度图")
+        return mask.copy()
+
+
 def decode(args, cfg, count, mask_needed):
     # Decode by timestamp. Never sample variable-rate clips by frame index.
     cap = cv.VideoCapture(str(args.input))
@@ -212,7 +220,8 @@ def decode(args, cfg, count, mask_needed):
     frames = []
     last = None
     alpha = None
-    if mask_needed:
+    supplied = still_mask(args.mask) if getattr(args, "mask", None) else None
+    if mask_needed and supplied is None:
         if not args.model.is_file():
             raise ValueError(
                 "此样式需要本地 U²-Net 模型，请指定 --model，或改用 02、03、05"
@@ -261,7 +270,9 @@ def decode(args, cfg, count, mask_needed):
                 face = ImageOps.fit(
                     src.crop(box), (min(720, box[2] - box[0], box[3] - box[1]),) * 2
                 )
-                if mask_needed:
+                if mask_needed and supplied is not None:
+                    alpha = supplied.resize(face.size, I.Resampling.LANCZOS)
+                elif mask_needed:
                     thumb = np.asarray(resize(face, 320))
                     if last is None or cv.absdiff(thumb, last).mean() > 1.8:
                         x = (
@@ -707,6 +718,7 @@ def main():
         help="输出时长 1–8 秒，只缩放动画时间轴",
     )
     parser.add_argument("--no-sfx", action="store_true", help="关闭点缀音效")
+    parser.add_argument("--mask", type=Path, help="已确认的固定剪影，仅限静止素材")
     parser.add_argument("--font", type=Path, default=DEFAULT_FONT, help="中文字体文件")
     parser.add_argument(
         "--model",

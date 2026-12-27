@@ -123,6 +123,15 @@ class Workflow:
             require(path.is_relative_to(self.root), "产物须保存在工程目录内 " + rel)
             hashes[rel] = self.digest(path)
         if name == "roughcut":
+            from screen_guard import POLICY, REFERENCE, active
+
+            if active(self.root):
+                policy = self.root / POLICY
+                hashes[POLICY] = self.digest(policy)
+                if load(policy).get("masks"):
+                    reference = self.root / REFERENCE
+                    require(not reference.is_symlink(), "录屏参照不能是链接")
+                    hashes[REFERENCE] = self.digest(reference)
             hashes["剪辑记录"] = fingerprint(clock_parts(clock))
             anchors = self.root / "内容保留.json"
             if anchors.is_file():

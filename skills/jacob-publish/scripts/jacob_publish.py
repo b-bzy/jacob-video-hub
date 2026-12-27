@@ -57,6 +57,13 @@ def platform_checklist(old):
     return "\n".join(lines) + "\n"
 
 
+def reject_sample(value):
+    """Never treat the bundled five-platform example as approved copy."""
+    text = json.dumps(value, ensure_ascii=False)
+    if any(marker in text for marker in ("【虚构样例】", "PB08示例")):
+        raise ValueError("文案含虚构样例，请由本人替换所有示例文字、话题和封面信息后核对")
+
+
 def copy_fields(path, title, body, tags):
     old = path.read_text(encoding="utf-8") if path.exists() else ""
     fields = []
@@ -72,6 +79,7 @@ def copy_fields(path, title, body, tags):
         if re.search(r"(?m)^## (?:推荐标题|标题|正文|关联词|标签|文件|平台清单)\s*$", value):
             raise ValueError("文案中存在与发布模板重复的二级标题")
         fields.append(value)
+    reject_sample(fields)
     if len(fields[0]) > 20 or "\n" in fields[0]:
         raise ValueError("标题应为 20 字内的单行文字")
     if len(fields[1]) > 800:

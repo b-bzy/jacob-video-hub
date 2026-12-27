@@ -33,9 +33,9 @@ Jacob 视频制作系统 · jacob-video-production
 └── Jacob-publish        建项与发布交付
 ```
 
-[总控使用说明](skills/jacob-video-production/SKILL.md)负责串联各步骤。下表第一列是随本项目分发的版本，第三列仅供有权限的维护者追溯。部分开发仓有访问限制，普通用户只需要完整的 Hub 发布包。列出的独立仓库不需要克隆，受限链接可能显示 404。
+[总控使用说明](skills/jacob-video-production/SKILL.md)负责串联各步骤。安装、使用和版本提醒均以同一份 Hub 包为准。第三列保留历史出处，部分链接仅对有权限的维护者可见，使用本包无需克隆旧仓库。
 
-| 包内入口 | 主要产物 | 独立开发仓 |
+| 包内入口 | 主要产物 | 历史出处 |
 | --- | --- | --- |
 | [Jacob Cut](skills/jacob-cut/SKILL.md) | 正文时间轴、剪辑表、字幕、分镜、成片与复核记录 | [jacob-cut](https://github.com/b-bzy/jacob-cut) |
 | [Jacob Layout](skills/jacob-layout/SKILL.md) | 每个画幅的排版与安全区 | [jacob-layout](https://github.com/b-bzy/jacob-layout) |
@@ -44,6 +44,14 @@ Jacob 视频制作系统 · jacob-video-production
 | [Jacob Publish](skills/jacob-publish/SKILL.md) | 作品目录、首帧、交付清单和可选备份 | [jacob-publish](https://github.com/b-bzy/jacob-publish) |
 
 Cut 的七个模块跟随 Cut 发版，可单独查阅 [Roughcut](skills/jacob-cut/modules/jacob-roughcut/SKILL.md) · [Audio](skills/jacob-cut/modules/jacob-audio/SKILL.md) · [Subtitle](skills/jacob-cut/modules/jacob-subtitle/SKILL.md) · [Storyboard](skills/jacob-cut/modules/jacob-storyboard/SKILL.md) · [B-roll](skills/jacob-cut/modules/jacob-broll/SKILL.md) · [Enhance](skills/jacob-cut/modules/jacob-enhance/SKILL.md) · [Cut-review](skills/jacob-cut/modules/jacob-cut-review/SKILL.md)。
+
+## 本机试用入口
+
+- [封面工具](skills/jacob-cover/SKILL.md)支持自备授权风格包、同稿对照、证据裁块和四幅验收。原图、图标与选款历史保留在包外。
+- [八款片头](skills/jacob-head/references/opening-tools.md)提供选款、主图、已带字封面和人物窗处理说明。模型与素材按需自备。
+- [录屏核验](skills/jacob-cut/references/screen-guard.md)可检查静默操作、变速和局部遮挡。旧工程先核对原有版本。
+- [竖屏四格试排](skills/jacob-layout/SKILL.md)可比较固定双区与语义布局。示例不需要真人照片。
+- [离线收料](skills/jacob-publish/references/离线收料.md)包含五平台虚构文案和定时检查示例。预检不会打开浏览器、保存草稿或提交内容。
 
 ## 开始前准备什么
 

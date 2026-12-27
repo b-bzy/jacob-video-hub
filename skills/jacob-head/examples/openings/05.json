@@ -1,0 +1,18 @@
+{
+  "styles": {
+    "05-text-first": {
+      "lines": [
+        "FIVE",
+        "STEPS",
+        "TO",
+        "START"
+      ]
+    }
+  },
+  "crop": [
+    90,
+    230,
+    180,
+    180
+  ]
+}

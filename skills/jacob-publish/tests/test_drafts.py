@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import prepare_drafts as drafts
+import intake_check
 import jacob_publish as release
 import project as pr
 import x_draft
@@ -52,6 +53,87 @@ class DraftTests(unittest.TestCase):
         change = patch.object(drafts, "STATE", self.root / self._testMethodName)
         change.start()
         self.addCleanup(change.stop)
+
+    def test_intake_offline_and_read_only(self):
+        def snapshot():
+            return {p.relative_to(self.root): (pr.sha256(p), p.stat().st_mtime_ns)
+                    for p in self.root.rglob("*") if p.is_file()}
+
+        before = snapshot()
+        real = subprocess.run
+
+        def local_probe(args, **kwargs):
+            self.assertEqual(args[0], "ffprobe")
+            self.assertIn("-protocol_whitelist", args)
+            self.assertEqual(args[args.index("-protocol_whitelist")+1], "file")
+            return real(args, **kwargs)
+
+        with patch("socket.socket.connect", side_effect=AssertionError), \
+                patch.object(drafts, "prepare_one", side_effect=AssertionError), \
+                patch.object(pr, "write", side_effect=AssertionError), \
+                patch.object(subprocess, "run", local_probe):
+            result = intake_check.check(self.work)
+        self.assertEqual(result["status"], "LOCAL_ONLY")
+        self.assertEqual(list(result["platforms"]), list(drafts.SLOTS))
+        for label, (_, aspect, covers) in drafts.SLOTS.items():
+            item = result["platforms"][label]
+            self.assertEqual(item["video"], aspect)
+            self.assertEqual(list(item["covers"]), covers)
+        self.assertNotIn("另写 X", json.dumps(result, ensure_ascii=False))
+        self.assertFalse(result["uploaded"] or result["published"] or drafts.STATE.exists())
+        self.assertEqual(before, snapshot())
+
+    def test_intake_template_blocked_before_state_or_platform(self):
+        example = Path(__file__).resolve().parents[1] / "references/平台文案.示例.json"
+        template = drafts.read(example)
+        self.assertEqual(set(template), set(drafts.SLOTS))
+        path = self.pack / "平台文案.json"
+        self.addCleanup(path.write_bytes, path.read_bytes())
+        path.write_bytes(example.read_bytes())
+        with patch.object(drafts, "prepare_one", side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, "虚构样例"):
+                drafts.run(self.work, ["抖音"], "upload")
+        self.assertFalse(drafts.STATE.exists())
+        for label, sample in template.items():
+            with self.assertRaisesRegex(ValueError, "虚构样例"):
+                drafts.build_package(self.work, self.manifest, ("标题", "正文", "#词"),
+                                     label, dict(sample, _confirmed=True))
+        with self.assertRaisesRegex(ValueError, "虚构样例"):
+            release.copy_fields(self.work / pr.RELEASE, None, template["抖音"]["body"], None)
+
+    def test_intake_reviewed_template_and_custom_cover(self):
+        path = self.pack / "平台文案.json"
+        self.addCleanup(path.write_bytes, path.read_bytes())
+        folder = self.pack / "平台封面"
+        if not folder.exists():
+            folder.mkdir()
+            self.addCleanup(folder.rmdir)
+        cover = folder / "仅供合成核验_3x4.png"
+        self.addCleanup(cover.unlink)
+        cover.write_bytes((self.work / pr.named_covers("测试")["3x4"]).read_bytes())
+        options = dict(title="本期", body="本期正文", tags=["本期"],
+                       covers={"3x4": {"file": cover.name, "sha256": pr.sha256(cover)}})
+        for confirmation in (False, "true", 1, True):
+            pr.write(path, pr.json_text({"抖音": dict(options, _confirmed=confirmation)}))
+            if confirmation is not True:
+                with self.assertRaisesRegex(ValueError, "_confirmed"):
+                    intake_check.check(self.work, ["抖音"])
+        report = intake_check.check(self.work, ["抖音"])
+        self.assertEqual(report["platforms"]["抖音"]["covers"]["3x4"], "专用")
+        options["covers"]["3x4"]["sha256"] = "0"*64
+        pr.write(path, pr.json_text({"抖音": dict(options, _confirmed=True)}))
+        self.assertEqual(intake_check.check(self.work, ["抖音"])["status"], "BLOCKED")
+
+    def test_intake_cli_stale_missing_and_forbidden(self):
+        script = Path(intake_check.__file__)
+        for flags, code in (([], 0), (["--upload"], 2), (["--platform", "小红书"], 2)):
+            p = subprocess.run([sys.executable, "-B", script, self.work, *flags],
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, code, p.stderr + p.stdout)
+        pr.write(self.pack / "上传清单.json", "{}")
+        p = subprocess.run([sys.executable, "-B", script, self.work], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertEqual(json.loads(p.stdout)["status"], "BLOCKED")
 
     def test_local_five(self):
         results = drafts.run(self.work, list(drafts.SLOTS), "plan")

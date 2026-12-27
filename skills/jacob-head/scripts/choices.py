@@ -118,32 +118,37 @@ def style_paths(style, cfg):
                     "frames",
                     "font",
                     "model",
+                    "mask",
                 )
             ),
             "口播配置有未知字段",
         )
         need(set(cfg["styles"]) == {selected(style)[0]}, "一次只绑定所选样式")
         files = [cfg["video"]]
-        for key in ("font", "model"):
+        for key in ("font", "model", "mask"):
             if key in cfg:
                 files.append(cfg[key])
         return files
-    need(
-        set(cfg["text"]) == {"label", "kicker", "title", "caption", "credit"}
-        and all(isinstance(t, str) for t in cfg["text"].values())
-        and cfg["text"]["title"].strip(),
-        "片头五行文案或主标题缺失",
-    )
+    need(type(cfg.get("cover_has_title", False)) is bool, "cover_has_title 须为布尔值")
+    if not cfg.get("cover_has_title") or "text" in cfg:
+        words = cfg.get("text", {})
+        need(
+            isinstance(words, dict)
+            and set(words) == {"label", "kicker", "title", "caption", "credit"}
+            and all(isinstance(v, str) for v in words.values())
+            and words["title"].strip(),
+            "片头五行文案或主标题缺失",
+        )
     if style == "07":
         need(
-            set(cfg) == {"video", "photo", "covers", "inserts", "text"}
+            set(cfg) - {"cover_has_title", "text"} == {"video", "photo", "covers", "inserts"}
             and isinstance(cfg["covers"], list)
             and isinstance(cfg["inserts"], list)
             and len(cfg["covers"]) == len(cfg["inserts"]) == 4,
             "07 需要四张封面和四个插镜",
         )
         need(
-            all(len(x.splitlines()) <= 1 for x in cfg["text"].values()),
+            all(len(x.splitlines()) <= 1 for x in cfg.get("text", {}).values()),
             "07 每项文字只占一行",
         )
         return [
@@ -153,7 +158,7 @@ def style_paths(style, cfg):
             *(take(s) for s in cfg["inserts"]),
         ]
     need(
-        set(cfg) <= {"hero", "next", "shots", "text", "hero_gain", "serif", "bold"}
+        set(cfg) <= {"hero", "next", "shots", "text", "hero_gain", "serif", "bold", "cover_has_title"}
         and isinstance(cfg["shots"], list)
         and len(cfg["shots"]) == 9,
         "横版需要九镜、主景和下个镜头",
@@ -237,7 +242,10 @@ def prepare(req, root):
             "主题字数或标题不符",
         )
         fonts = [local(root, cfg["font"])] if "font" in cfg else [FONT_CN, FONT_LATIN]
-        if style in ("01", "04", "06"):
+        if "mask" in cfg:
+            need(style in ("01", "04", "06") and "model" not in cfg, "固定蒙版只供 01、04、06，不能与模型同时使用")
+            talk.still_mask(local(root, cfg["mask"]))
+        elif style in ("01", "04", "06"):
             model = (
                 local(root, cfg["model"])
                 if "model" in cfg
@@ -342,6 +350,12 @@ def prepare(req, root):
                 },
                 "check_frames": [*keys, 256],
             }
+        if cfg.get("cover_has_title"):
+            from hero_candidates import check_artwork
+
+            check_artwork(root, cfg, style)
+            fonts = []
+            fx = {k: v for k, v in fx.items() if k not in ("keys", "ignition")}
     env["fonts"] = [sha(f) for f in fonts]
     return info | {"environment": env, "effects": fx if req["sfx"] else []}
 
@@ -369,7 +383,7 @@ def render(req, root, dest, plan):
                 "-o",
                 tmp,
             ]
-            for field in ("model", "font"):
+            for field in ("model", "font", "mask"):
                 if field in cfg:
                     args.extend(["--" + field, local(root, cfg[field])])
         elif style == "07":
@@ -476,6 +490,7 @@ def commands(cmds):
     q.add_argument("--start", type=float)
     q.add_argument("--frames", type=int)
     q.add_argument("--model", type=Path)
+    q.add_argument("--mask", type=Path, help="固定剪影的静态灰度蒙版")
     q.add_argument("--font", type=Path)
     q.add_argument("--no-sfx", action="store_true")
     q = cmds.add_parser("gallery")
@@ -524,14 +539,14 @@ def extra(a):
             start=0 if a.start is None else a.start,
             frames=100 if a.frames is None else a.frames,
         )
-        for field in ("model", "font"):
-            if getattr(a, field):
+        for field in ("model", "font", "mask"):
+            if getattr(a, field, None):
                 cfg[field] = rel(getattr(a, field))
     else:
         need(
             all(
                 getattr(a, k) is None
-                for k in ("video", "start", "frames", "model", "font")
+                for k in ("video", "start", "frames", "model", "font", "mask")
             ),
             "07 和横版由配置定义，不接受替换时间参数",
         )

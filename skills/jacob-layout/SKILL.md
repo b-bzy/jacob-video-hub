@@ -20,6 +20,19 @@ description: Jacob 口播、录屏和知识视频的三画幅排版。根据台�
 
 ## 单独试排
 
+### 一键查看四格示例
+
+以下两条命令仅绘制合成示例，不读取真实作品。使用完整工具包内 Studio 的开源字体。选择包外已有父目录下两个尚不存在的输出目录。
+
+~~~sh
+python3 -B scripts/four_panel.py ~/layout-fixed --mode fixed
+python3 -B scripts/four_panel.py ~/layout-semantic --mode semantic
+~~~
+
+分别查看 `四格对照.png`、四张单图和 `布局.json`。上排 9:16，下排 3:4。固定版左右比较 A 与 A+B，语义版按随包示例比较精看 P4 与讲解 P2R。两版均调用对应布局计算器，真机遮挡及本期视频需另行复核。
+
+### 按本期内容试排
+
 需要对照、重放、复核或接入 Cut 时用 [独立执行与交接](references/delivery.md) 的 [run.py](scripts/run.py)。按[案例索引](examples/index.json)先选观看任务，再看对应画幅。新结果交到包外新目录，遇到未核原话、素材或窗口时只记待审。下方命令只看位置。
 
 使用 Python 3.11+。计算坐标仅需标准库，生成静帧需要 Pillow。以下从本 Skill 根目录执行。

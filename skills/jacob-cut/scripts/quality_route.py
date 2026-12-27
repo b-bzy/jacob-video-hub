@@ -13,19 +13,54 @@ from workflow_project import load
 MODULE = Path(__file__).resolve().parents[1] / "modules/jacob-enhance"
 
 
-def regions(view, layout):
-    """Source dimensions describe the actual crop, never the full recorded desktop."""
+def _region(view, name, kind, slot, span=None):
+    """Use the actual source crop. Missing metadata is a request to inspect."""
+    crop = slot.get("crop_src")
+    source = slot.get("source")
+    if crop is not None:
+        if isinstance(crop, dict):
+            crop = [crop.get(k) for k in ("x", "y", "w", "h")]
+        require(isinstance(crop, list) and len(crop) == 4
+                and all(type(n) is int for n in crop)
+                and min(crop[:2]) >= 0 and min(crop[2:]) > 0,
+                "裁区必须是有效的 [x,y,w,h] " + name)
+        source = crop[2:]
+    target = slot.get("target")
+    if target is None and "w" in slot and "h" in slot:
+        target = [slot["w"], slot["h"]]
+    row = dict(view=view, id=name, kind=kind, source=source, target=target)
+    if span:
+        row["frames"] = span
+    if "observation" in slot:
+        row["observation"] = slot["observation"]
+    return row
+
+
+def regions(view, layout, hints=None):
+    """Evaluate picture and presenter independently, even when they share a shot."""
     for scene in layout.get("scenes", []):
-        slot = scene.get("presenter")
-        if slot:
-            yield dict(view=view, id=scene["id"], kind="presenter",
-                       source=slot.get("source"), target=[slot["w"], slot["h"]],
-                       frames=[scene["start_frame"], scene["end_frame"]])
+        span = [scene["start_frame"], scene["end_frame"]]
+        name = scene["id"]
+        if scene.get("presenter"):
+            yield _region(view, name, "presenter", scene["presenter"], span)
+        slot = scene.get("content")
+        if not slot:
+            continue
+        kind = slot.get("kind") or slot.get("type") or scene.get("content_kind")
+        if slot.get("editable") is True or kind in (
+            "title", "line_art", "subtitle", "text", "vector", "labels", "progress"
+        ):
+            kind = "editable"
+        elif kind in ("image", "screenshot"):
+            kind = "evidence"
+        elif kind in ("recording", "screen_recording", "screen_capture"):
+            kind = "screen"
+        elif not kind:
+            observed = (hints or {}).get((view, name), set())
+            kind = next(iter(observed)) if len(observed) == 1 else "screen"
+        yield _region(view, name, kind, slot, span)
     if "aroll" in layout:
-        slot = layout["aroll"]
-        crop = slot.get("crop_src")
-        yield dict(view=view, id="aroll", kind="footage",
-                   source=crop[2:4] if crop else None, target=[slot["w"], slot["h"]])
+        yield _region(view, "aroll", "footage", layout["aroll"])
 
 
 def route(flow, status, observations=None):
@@ -36,30 +71,36 @@ def route(flow, status, observations=None):
     stages = status["stages"]
     if stages["roughcut"]["status"] != "passed" or status["source"]["status"] != "verified":
         return dict(report, reason="待原片与粗剪就绪")
+    rules = runpy.run_path(str(MODULE / "scripts/policy.py"))
+    inspect = rules["decisions"]
+    hints, manual = {}, {}
+    if observations is not None:
+        from module_io import load as strict_load
+
+        manual = inspect(strict_load(observations))
+        for view, name, kind in manual:
+            if kind != "presenter":
+                hints.setdefault((view, name), set()).add(kind)
     rows = []
     for view in flow.project["canvases"]:
         if stages["layout:" + view]["status"] != "passed":
             report["pending"].append(view)
             continue
         layout = load(flow.root / view / "版式.json")[view]
-        rows.extend(regions(view, layout))
+        rows.extend(regions(view, layout, hints))
     if not rows and observations is None:
         return dict(report, reason="等待版式或本次实测区域")
-    rules = runpy.run_path(str(MODULE / "scripts/policy.py"))
-    inspect = rules["decisions"]
     decisions = inspect(dict(schema=1, items=rows))
-    if observations is not None:
-        from module_io import load as strict_load
-
-        for key, row in inspect(strict_load(observations)).items():
+    if manual:
+        for key, row in manual.items():
             view = row["view"]
             require(view in flow.project["canvases"], "观察记录不属于本期画幅")
             if key in decisions:
                 original = decisions[key]
                 for field in ("source", "target", "frames"):
-                    if field in row and original.get(field) is not None:
+                    if row.get(field) is not None and original.get(field) is not None:
                         require(original[field] == row[field], "手填区域与当前版式不符 " + field)
-                    elif field not in row and field in original:
+                    elif row.get(field) is None and field in original:
                         row[field] = original[field]
             raw = {k: v for k, v in row.items() if k not in ("action", "reason")}
             if raw.get("target"):

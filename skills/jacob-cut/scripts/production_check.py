@@ -261,6 +261,13 @@ def review(manifest, *, strict=False):
     need(all(Path(e["source"]).name==file(spec["source"]).name for e in clock["edits"]),"剪辑表混入其他原片")
     need(sha(file(spec["content"])) == spec["content_sha256"], "保留项改变，需要重新对照原始约定")
     protected=content(load(file(spec["content"])),clock)
+    from screen_guard import delivery_guard, validate
+    screen_root = file(spec["clock"]).resolve().parent
+    if delivery_guard(screen_root, clock, source_sha, strict=strict):
+        validate(screen_root, clock)
+        if strict:
+            need(sha(file(spec["listening"]["rough"])) == sha(screen_root / "底片.mp4"),
+                 "录屏保护复核与交付听审使用了不同底片")
     covers,draft,digests=checked_artwork(file(spec["covers"]),source_sha,spec["title"],strict)
     need(set(spec["videos"])==set(VIEWS),"缺交付画幅")
     checks={}

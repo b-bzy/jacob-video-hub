@@ -21,7 +21,7 @@ def rotation_state():
     if not state and hub_config.is_file() and not hub_config.is_symlink():
         state = json.loads(hub_config.read_text(encoding="utf-8")).get("state_root")
     directory = Path(state or (Path.home() / ".local/state/jacob-video-hub")).expanduser()
-    if not directory.is_absolute() or directory.resolve().is_relative_to(SKILL.resolve()):
+    if not directory.is_absolute() or directory.resolve().is_relative_to(SKILL.parents[1]):
         raise ValueError("封面轮播状态必须位于技能包外的本机目录")
     return directory / "cover" / "style_rotation.json"
 
@@ -33,13 +33,19 @@ ORDER = ["studio"]
 
 
 def complete_packs():
+    from authorized_packs import checked, library
     out = []
-    for d in STYLES.iterdir():
-        if not d.is_dir():
+    home = library()
+    names = ["studio"]
+    if home.is_dir():
+        names.extend(pack.name for pack in home.iterdir()
+                     if pack.is_dir() and not pack.is_symlink() and pack.name != "studio")
+    for name in names:
+        try:
+            checked(name)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
             continue
-        if not (d / "bg-3x4.png").is_file() or not (d / "portrait.png").is_file() or not (d / "style.json").is_file():
-            continue
-        out.append(d.name)
+        out.append(name)
     return out
 
 
@@ -51,7 +57,8 @@ def build_order(packs):
 
 
 def name_of(pack):
-    sj = STYLES / pack / "style.json"
+    from authorized_packs import directory
+    sj = directory(pack) / "style.json"
     try:
         return json.loads(sj.read_text(encoding="utf-8")).get("name", pack)
     except Exception:

@@ -109,7 +109,7 @@ def compare(flow, a, b):
     }
 
 
-def restore(root, rid, target, include_trial_pilot=False, source=None):
+def restore(root, rid, target, include_trial_pilot=False, source=None, *, screen_reference=None):
     require(not target.is_symlink(), "恢复目标不能是链接")
     root = root.resolve()
     target = target.resolve()
@@ -154,6 +154,20 @@ def restore(root, rid, target, include_trial_pilot=False, source=None):
             from project_source import rebind
 
             rebind(flow, source, data["source"])
+        from screen_guard import POLICY, REFERENCE
+
+        # Unredacted pixels never enter snapshots. Explicit opt-in is required to recover them.
+        masks = load(shadow / POLICY) if POLICY in data["files"] else {}
+        if screen_reference is not None:
+            require(masks.get("masks") and not screen_reference.is_symlink()
+                    and flow.digest(screen_reference) == masks["reference_sha256"],
+                    "恢复参照与录屏保护记录不符")
+            with screen_reference.open("rb") as src, (shadow / REFERENCE).open("xb") as dst:
+                shutil.copyfileobj(src, dst)
+            require(flow.digest(shadow / REFERENCE) == masks["reference_sha256"],
+                    "恢复过程中录屏参照发生变化")
+        elif masks.get("masks") and data["steps"].get("roughcut") == "passed":
+            raise ValueError("快照未收录未遮挡底片。确认后用 --screen-reference 指定原参照")
         physical = flow.source()
         require(flow.digest(physical) == data["source"], "原片与快照不同")
         status = flow.status()

@@ -44,6 +44,7 @@ def apply(cfg, *, style_root=None, check=False):
     import copy
     cfg = copy.deepcopy(cfg) if check else cfg
     notes = []
+    from authorized_packs import directory
     style_root = Path(style_root or (SKILL / "styles"))
 
     cfg.setdefault("aspects", list(ASPECTS))
@@ -59,10 +60,8 @@ def apply(cfg, *, style_root=None, check=False):
     # random / auto 是「待选」标记，不是包名：不要当成不存在的包回退成 studio
     if str(style).lower() in ("random", "auto"):
         _note(notes, "style", "keep", f"style={style} 是待选标记，交给 pick_style 决定")
-    elif not (style_root / style / "style.json").exists() and not (style_root / style).is_dir():
-        cfg["style"] = "studio"
-        _note(notes, "style", "fallback", f"风格包 {style} 不存在，回退 studio")
-        style = "studio"
+    else:
+        style_root = directory(style).parent
 
     # 场景：指定但缺图就摘掉，不静默回退（引擎会 warn）
     scene = cfg.get("scene")
@@ -117,7 +116,8 @@ def apply(cfg, *, style_root=None, check=False):
                         _note(notes, f"board.{key}.{a}", "missing_file", str(p))
 
     # 图标：只保留真实存在的
-    icons = [i for i in cfg.get("icons", []) if (HERE.parent / "icons" / i).exists()]
+    icons = [i for i in cfg.get("icons", []) if (HERE.parent / "icons" / i).is_file()
+             or (style_root / style / "icons" / i).is_file()]
     if icons != cfg.get("icons", []):
         _note(notes, "icons", "filter", "摘掉不存在的图标文件")
     cfg["icons"] = icons
@@ -127,7 +127,7 @@ def apply(cfg, *, style_root=None, check=False):
     if isinstance(brand, str):
         brand = {"path": brand}
         cfg["brand"] = brand
-    if not brand:
+    if not brand and style_root == SKILL / "styles":
         texts = [" / ".join(lines)] + [str(board.get("header", ""))]
         for text in cfg.get("topic", []) if isinstance(cfg.get("topic"), list) else ([cfg.get("topic")] if cfg.get("topic") else []):
             texts.append(str(text))
@@ -139,7 +139,7 @@ def apply(cfg, *, style_root=None, check=False):
             cfg["brand"] = {"path": hit["path"], "name": hit["name"],
                             "text": "" if in_title else hit["name"]}
             _note(notes, "brand", "auto", f'标题命中 {hit["name"]}，补品牌锚点')
-    elif brand.get("path"):
+    elif brand and brand.get("path"):
         bp = Path(str(brand["path"])).expanduser()
         if not bp.is_absolute() and (SKILL / bp).exists():
             bp = SKILL / bp

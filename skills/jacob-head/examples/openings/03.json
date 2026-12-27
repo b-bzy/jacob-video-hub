@@ -1,0 +1,17 @@
+{
+  "styles": {
+    "03-iris": {
+      "lines": [
+        "MEET",
+        "ALEX"
+      ],
+      "title": "MEET"
+    }
+  },
+  "crop": [
+    90,
+    230,
+    180,
+    180
+  ]
+}

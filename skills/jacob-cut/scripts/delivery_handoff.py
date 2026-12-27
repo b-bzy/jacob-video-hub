@@ -14,13 +14,13 @@ from workflow_dependencies import BASE, fingerprint
 PACKAGES = {
     "cover": {
         "commit": "b232660171e5c31e1cafaa14ae11cb9a7152784c",
-        "content": "b75bc5687e391e96f3621f72764f00c1dd01c2204e09ecebcae21dc5e9a39637",
+        "content": "b7311ad56ae3e641fb5b94125984958212f8a3c273e1990b0dd99e862c618051",
         "entry": "tools/board_check.py",
         "files": ("SKILL.md", "layout.py", "diagram.py", "tools/*.py", "references/*.md"),
     },
     "publish": {
         "commit": "4248b0d07ac96cdfda985401d430267d8488fce9",
-        "content": "5e5890093cd65ac30f245656ee52af7341826730f44dbc113041f93fdd24d3d6",
+        "content": "16c08eed1e3974cd872392a52779e1ed180017e295be747465ddf36bd1749e5b",
         "entry": "scripts/jacob_publish.py",
         "files": ("SKILL.md", "scripts/*.py", "references/*.md"),
     },

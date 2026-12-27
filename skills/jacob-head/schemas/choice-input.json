@@ -220,6 +220,10 @@
             },
             "additionalProperties": false
           }
+        },
+        "mask": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "additionalProperties": false
@@ -230,8 +234,7 @@
         "video",
         "photo",
         "covers",
-        "inserts",
-        "text"
+        "inserts"
       ],
       "properties": {
         "video": {
@@ -261,17 +264,36 @@
         },
         "text": {
           "$ref": "#/$defs/text"
+        },
+        "cover_has_title": {
+          "type": "boolean"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "cover_has_title"
+          ],
+          "properties": {
+            "cover_has_title": {
+              "const": true
+            }
+          }
+        }
+      ]
     },
     "curtain": {
       "type": "object",
       "required": [
         "shots",
         "hero",
-        "next",
-        "text"
+        "next"
       ],
       "properties": {
         "shots": {
@@ -303,9 +325,29 @@
         "serif": {
           "type": "string",
           "minLength": 1
+        },
+        "cover_has_title": {
+          "type": "boolean"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "cover_has_title"
+          ],
+          "properties": {
+            "cover_has_title": {
+              "const": true
+            }
+          }
+        }
+      ]
     }
   },
   "description": "相对路径以 --root 为准。start 按秒，frames 按 30 fps。仅 01–06 使用。07 固定 367 帧，横版固定 257 帧。"

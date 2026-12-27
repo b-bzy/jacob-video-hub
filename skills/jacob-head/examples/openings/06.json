@@ -1,0 +1,19 @@
+{
+  "styles": {
+    "06-flash": {
+      "lines": [
+        "PAUSE",
+        "CHECK",
+        "THEN",
+        "SAVE"
+      ]
+    }
+  },
+  "crop": [
+    90,
+    230,
+    180,
+    180
+  ],
+  "mask": "portrait-mask.png"
+}

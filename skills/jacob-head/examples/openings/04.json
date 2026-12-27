@@ -1,0 +1,19 @@
+{
+  "styles": {
+    "04-back-title": {
+      "lines": [
+        "TOOLS",
+        "FOR",
+        "TEAMS"
+      ],
+      "title": "TEAM"
+    }
+  },
+  "crop": [
+    90,
+    230,
+    180,
+    180
+  ],
+  "mask": "portrait-mask.png"
+}

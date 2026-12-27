@@ -1,0 +1,17 @@
+{
+  "cover_has_title": true,
+  "video": "sample.mp4",
+  "photo": "portrait.png",
+  "covers": [
+    "shot-1.png",
+    "shot-2.png",
+    "shot-3.png",
+    "shot-4.png"
+  ],
+  "inserts": [
+    "shot-5.png",
+    "shot-6.png",
+    "shot-7.png",
+    "shot-8.png"
+  ]
+}

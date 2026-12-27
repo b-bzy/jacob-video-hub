@@ -1,0 +1,18 @@
+{
+  "styles": {
+    "01-slow-push": {
+      "lines": [
+        "AFTER",
+        "THE",
+        "RAIN"
+      ]
+    }
+  },
+  "crop": [
+    90,
+    230,
+    180,
+    180
+  ],
+  "mask": "portrait-mask.png"
+}

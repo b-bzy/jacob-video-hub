@@ -109,7 +109,12 @@ def frames(job, p, root):
     size, step = (w,h), p['cut_frames']
     if len(job['shots']) != p['shot_count']:
         raise ValueError('快速预览需要 9 个镜头。')
-    layers, title = text_layers(job,p,root)
+    use_titles = job.get('cover_has_title') is not True
+    if not use_titles:
+        from hero_candidates import check_artwork
+        check_artwork(root, job, 'vlog-curtain')
+    if use_titles:
+        layers, title = text_layers(job,p,root)
     for shot in job['shots']:
         yield from footage(shot,step,size,root,fps)
     black = Image.new('RGB',size)
@@ -123,14 +128,14 @@ def frames(job, p, root):
     for role, first, stop in [('hero',start,cut),('next',cut,p['end_exclusive'])]:
         for n, raw in enumerate(footage(job[role],stop-first,size,root,fps),first):
             if role == 'hero':
-                im = raw.point(lambda v: v*job.get('hero_gain',.77))
+                im = raw.point(lambda v: v*job.get('hero_gain',.77)) if use_titles else raw.copy()
                 bar = round(h*(1-np.interp(n,keys,vals))/2)
                 if bar:
                     im.paste('black',(0,0,w,bar))
                     im.paste('black',(0,h-bar,w,h))
-                if n>=p['labels_start']:
+                if use_titles and n>=p['labels_start']:
                     im.paste(layers,(0,0),layers)
-                if n>=a:
+                if use_titles and n>=a:
                     type_title(im,title,(n-a)/(b-a),n)
             else:
                 im = raw
@@ -139,7 +144,7 @@ def frames(job, p, root):
             yield im
 
 
-def effects(path, p):
+def effects(path, p, *, use_titles=True):
     """Original mechanical foley mock-up: clicks, air, ratchet, ignition and keys."""
     rng = np.random.default_rng(2409)
     sr = 48000
@@ -166,11 +171,12 @@ def effects(path, p):
         for j in range(6):
             sound(n+j*1.42,.049,.23-.022*j,'tick')
         sound(n,.29,.058,'air')
-    sound(s['ignition'],.08,.33,'key')
-    sound(s['ignition']+.9,.20,.14,'air')
-    for n in range(*s['keys'],3):
-        sound(n,.08,.22,'key')
-        sound(n+1,.043,.11,'tick')
+    if use_titles:
+        sound(s['ignition'],.08,.33,'key')
+        sound(s['ignition']+.9,.20,.14,'air')
+        for n in range(*s['keys'],3):
+            sound(n,.08,.22,'key')
+            sound(n+1,.043,.11,'tick')
     sound(s['projector'],.45,.17,'air')
     with wave.open(str(path),'wb') as out:
         out.setparams((1,2,sr,0,'NONE','NONE'))
@@ -195,7 +201,7 @@ def main():
              f"{p['width']}x{p['height']}",'-r',str(p['fps']),'-i','-']
         if not a.silent:
             wav=Path(tmp)/'mechanical.wav'
-            effects(wav,p)
+            effects(wav,p,use_titles=job.get('cover_has_title') is not True)
             cmd += ['-i',str(wav),'-c:a','aac','-b:a','160k']
         cmd += ['-c:v','libx264','-pix_fmt','yuv420p','-crf','16','-movflags','+faststart',str(target)]
         with subprocess.Popen(cmd,stdin=subprocess.PIPE) as proc:

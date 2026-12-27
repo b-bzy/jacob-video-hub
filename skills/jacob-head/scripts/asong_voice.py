@@ -1,4 +1,4 @@
-"""07 阿松 B 版。竖屏九镜快切，口播提前 4.4 秒进入，随后接回同步正片。"""
+"""07 九镜快切。竖屏片头，口播提前 4.4 秒进入，随后接回同步正片。"""
 
 import argparse
 import json
@@ -130,16 +130,17 @@ def titles(n, text):
 
 def frame(n, still, covers, inserts, text):
     if n < 36:
-        return cutin(n, still, covers, inserts)
+        return full(still) if n < 4 and text is None else cutin(n, still, covers, inserts)
     if n <= 56:
         return Image.new("RGB", (W, H))
-    im = hero(n, still)
+    # Finished covers already include typography. Keep all margins and colors.
+    im = hero(n, still) if text is not None else full(still, 1)
     keys, vals = zip(*preset["mask_keys"])
     bar = round(H * (1 - np.interp(n, keys, vals)) / 2)
     if bar:
         im.paste("black", (0, 0, W, bar))
         im.paste("black", (0, H - bar, W, H))
-    if n >= 105:
+    if n >= 105 and text is not None:
         a = titles(n, text)
         im.paste(
             (8, 9, 14),
@@ -157,8 +158,8 @@ def read_image(path):
         return ImageOps.exif_transpose(img).convert("RGB")
 
 
-def sound(path):
-    vlog.effects(path, preset)
+def sound(path, *, use_titles=True):
+    vlog.effects(path, preset, use_titles=use_titles)
     with wave.open(str(path), "rb") as f:
         params = f.getparams()
         buf = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2")
@@ -175,13 +176,17 @@ def sound(path):
 def render(args, tmp):
     job = json.loads(args.config.read_text())
     root = args.root.resolve()
+    if job.get("cover_has_title"):
+        from hero_candidates import check_artwork
+        check_artwork(root, job, "07")
     master = (root / job["video"]).resolve(strict=True)
-    text = job["text"]
+    text = None if job.get("cover_has_title") is True else job["text"]
     if len(job["covers"]) != 4 or len(job["inserts"]) != 4:
         raise ValueError("需要四张封面和四个插镜。")
-    if not text["title"].strip() or any(len(v.splitlines()) > 1 for v in text.values()):
-        raise ValueError("主标题必填，文字每项限一行。")
-    titles(150, text)
+    if text is not None:
+        if not text["title"].strip() or any(len(v.splitlines()) > 1 for v in text.values()):
+            raise ValueError("主标题必填，文字每项限一行。")
+        titles(150, text)
     still = read_image(root / job["photo"])
     covers = [read_image(root / item) for item in job["covers"]]
     inserts = [
@@ -241,7 +246,7 @@ def render(args, tmp):
     ]
     if not args.no_sfx:
         sfx = tmp / "effects.wav"
-        sound(sfx)
+        sound(sfx, use_titles=text is not None)
         cmd += ["-i", str(sfx)]
         filters.append(
             "[voice][2:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96:level=0:latency=1[mixed]"

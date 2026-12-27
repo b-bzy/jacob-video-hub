@@ -15,6 +15,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 SKILL = Path(__file__).parent
 STYLE = SKILL / "styles"
+sys.path.insert(0, str(SKILL / "tools"))
+from authorized_packs import directory
 INK = (32, 28, 24); INK2 = (86, 78, 68); CREAM = (255, 252, 245)
 ACCENT = (108, 120, 128)
 # 风格主题（styles/<name>/style.json 的 theme 段可覆盖；缺省即默认样式现值）
@@ -390,7 +392,7 @@ def build(cfg, aspect, *, geometry=None):
     native = cfg.get("layout") == "jacob"
     if aspect not in ASPECTS:
         raise ValueError("未知画幅 " + aspect)
-    style_dir = STYLE / cfg["style"]
+    style_dir = directory(cfg["style"])
     scene = cfg.get("scene")
     bg_dir = style_dir
     if scene:
@@ -497,7 +499,9 @@ def build(cfg, aspect, *, geometry=None):
     elif native:
         safe = px - m - int(bw * .022) if board_y + bh + 12 + int(bw * .022) > H - ph else bw
         face = board_face(bw, bh, board["header"], board["rows"], board_font,
-                          native_icons=cfg.get("icons", []), safe_x=safe)
+                          native_icons=[str(style_dir / "icons" / icon)
+                                        if (style_dir / "icons" / icon).is_file() else icon
+                                        for icon in cfg.get("icons", [])], safe_x=safe)
     else:
         face = board_face(bw, bh, board.get("header", ""), board.get("rows", []), board_font)
         # 图标画在白板内
@@ -594,7 +598,7 @@ def main():
             print("  [style] 缺少可读原片，沿用独立轮转 auto")
             mode = "auto"
         if mode == "random":
-            packs = [p for p in packs if all((SKILL / "styles" / p / f"bg-{a}.png").is_file()
+            packs = [p for p in packs if all((directory(p) / f"bg-{a}.png").is_file()
                                                for a in ("4x3", "3x4", "16x9"))]
             pack, advanced = pick_style.random_style(video, packs)
         else:

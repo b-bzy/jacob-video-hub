@@ -1,0 +1,18 @@
+{
+  "styles": {
+    "02-beat-morph": {
+      "lines": [
+        "PLAN",
+        "MAKE",
+        "TEST"
+      ],
+      "title": "PATH"
+    }
+  },
+  "crop": [
+    90,
+    230,
+    180,
+    180
+  ]
+}

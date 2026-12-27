@@ -42,6 +42,25 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def confirmed_options(label, options):
+    """The example requires an explicit per-platform review. Legacy overrides remain valid."""
+    release.reject_sample(options)
+    if isinstance(options, dict) and "_confirmed" in options:
+        required = {"text"} if label == "X" else {"title", "body", "tags"}
+        if options["_confirmed"] is not True or not required <= options.keys():
+            raise ValueError(f"{label} 示例须逐项填写并由本人确认 _confirmed 为 true")
+        return {k: v for k, v in options.items() if k != "_confirmed"}
+    return options
+
+
+def platform_copy(work):
+    overrides = pr.root_of(work) / pr.PACK.parent / "平台文案.json"
+    settings = read(overrides) if overrides.exists() else {}
+    if not isinstance(settings, dict) or set(settings) - SLOTS.keys():
+        raise ValueError("平台文案仅支持抖音、视频号、B站、YouTube、X")
+    return {label: confirmed_options(label, opts) for label, opts in settings.items()}
+
+
 def inputs(work, inspect):
     folder = pr.root_of(work) / pr.PACK.parent
     path = folder / "上传清单.json"
@@ -63,16 +82,15 @@ def inputs(work, inspect):
     fields, _ = release.copy_fields(work / pr.RELEASE, None, None, None)
     if release.EMPTY in fields:
         raise ValueError("标题、正文、关联词仍有待填项")
-    overrides = folder / "平台文案.json"
-    settings = read(overrides) if overrides.exists() else {}
-    if not isinstance(settings, dict) or set(settings) - SLOTS.keys():
-        raise ValueError("平台文案仅支持抖音、视频号、B站、YouTube、X")
+    settings = platform_copy(work)
     checklist = folder / pr.RELEASE
     done = set(re.findall(r"(?m)^- \[[xX]\] (.+?)\s*$", checklist.read_text())) if checklist.exists() else set()
     return manifest, fields, settings, done
 
 
 def build_package(work, manifest, fields, label, options):
+    release.reject_sample(fields)
+    options = confirmed_options(label, options)
     platform, aspect, slots = SLOTS[label]
     allowed = {"title", "body", "tags", "covers"}
     if label == "X":
@@ -282,6 +300,7 @@ def run(work, labels, mode, original=False, resume=False, repair_slot=None):
     if not labels or set(labels) - SLOTS.keys() or mode not in ("plan", "upload", "inspect"):
         raise ValueError("仅支持五个指定平台的预检、准备和复查")
     work = pr.safe_work(work)
+    platform_copy(work)  # Reject copied examples before creating a draft state directory.
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     base = STATE / digest(str(work))[:20]
     base.mkdir(mode=0o700, exist_ok=True)

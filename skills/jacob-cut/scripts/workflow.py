@@ -34,6 +34,9 @@ def cli():
     final = commands.add_parser("pipeline-check", help="检查原话、三版成片、四种封面、首帧和发布材料")
     final.add_argument("--screening", action="store_true", help="只核本地审看文件，不授予定稿")
     final.add_argument("--manifest",type=Path,help="本地制作.json 的位置")
+    commands.add_parser("screen-scan", help="只读查找录屏低音量时的画面变化，待人工确认")
+    screen = commands.add_parser("screen-check", help="按本期录屏保护记录验证操作和局部遮挡")
+    screen.add_argument("--filter", action="store_true", help="仅生成用于无损底片的遮挡滤镜，不核验成片")
     new = commands.add_parser("init", help="创建本期工程，不覆盖已有内容")
     new.add_argument("--source", required=True, type=Path)
     new.add_argument("--name")
@@ -138,6 +141,7 @@ def cli():
         "--source", type=Path, help="原片已迁移时，指定内容相同的本机原片"
     )
     restore.add_argument("target", type=Path)
+    restore.add_argument("--screen-reference", type=Path, help="明确同意在恢复目录复制本期已核准的未遮挡参照")
     restore.add_argument(
         "--include-trial-pilot",
         action="store_true",
@@ -270,7 +274,8 @@ def main():
 
             if args.cmd == "restore":
                 result = restore(
-                    root, args.id, args.target, args.include_trial_pilot, args.source
+                    root, args.id, args.target, args.include_trial_pilot, args.source,
+                    screen_reference=args.screen_reference,
                 )
             elif args.cmd == "diff":
                 result = compare(Workflow(root), args.a, args.b)
@@ -279,6 +284,22 @@ def main():
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         flow = Workflow(root)
+        if args.cmd in ("screen-check", "screen-scan"):
+            from screen_guard import scan, validate
+
+            if args.cmd == "screen-scan":
+                result = scan(flow.source(), flow.project["audio_track"])
+            else:
+                from workflow_checks import check_source_edits
+
+                clock = load(root / "正文.json")
+                check_source_edits(root, flow.project, flow.digest, clock)
+                result = validate(root, clock, flow.digest, filters_only=args.filter)
+                if args.filter:
+                    print(result)
+                    return
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
         if args.cmd == "text-cards":
             from text_cards import generate, mix_cards
 

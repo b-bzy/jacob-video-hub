@@ -190,6 +190,41 @@ def compose_navigation(folder, view, style, clock):
     return evidence
 
 
+def check_source_edits(root, p, digest, clock):
+    """Shared source identity, timing and bounds for roughcut and screen checks."""
+    fps, frames = Fraction(str(clock["fps"])), clock["frames"]
+    require(fps == Fraction(str(p["fps"])) and type(frames) is int and frames > 0,
+            "正文帧率或长度与工程不符")
+    check_edits(clock, fps, frames)
+    source = root / p["source"]
+    from project_source import verified
+
+    raw = streams(verified(root, p, digest))
+    for e in clock["edits"]:
+        require(
+            e["source"] in (source.name, str(source), p["source"])
+            or (
+                Path(e["source"]).is_absolute()
+                and Path(e["source"]).resolve() == source.resolve()
+            ),
+            "剪辑记录必须对应本期原片，填写原片文件名或路径",
+        )
+
+    video = next((s for s in raw if s["codec_type"] == "video"), None)
+    require(video, "原片缺画面")
+    if not video.get("duration"):
+        from screen_guard import active
+        require(not active(root), "原片缺时长，无法确认录屏操作边界")
+    else:
+        require(
+            max(e["out"] for e in clock["edits"])
+            <= float(video["duration"]) + 0.001,
+            "剪辑记录超出原片时长",
+        )
+    tracks = [s for s in raw if s["codec_type"] == "audio"]
+    require(0 <= p["audio_track"] < len(tracks), "原片音轨不存在")
+
+
 def inspect(root, stage, p, style, digest):
     """Return additional files discovered during validation."""
     clock = load(root / "正文.json")
@@ -204,31 +239,7 @@ def inspect(root, stage, p, style, digest):
     size = (MASTER_CANVASES if p["profile"] == "master" else PREVIEW_CANVASES).get(view)
     brief, plan, approval = root / "任务.json", root / "分镜.json", root / "确认.json"
     if kind == "roughcut":
-        check_edits(clock, fps, frames)
-        source = root / p["source"]
-        from project_source import verified
-
-        raw = streams(verified(root, p, digest))
-        for e in clock["edits"]:
-            require(
-                e["source"] in (source.name, str(source), p["source"])
-                or (
-                    Path(e["source"]).is_absolute()
-                    and Path(e["source"]).resolve() == source.resolve()
-                ),
-                "剪辑记录必须对应本期原片，填写原片文件名或路径",
-            )
-
-        video = next((s for s in raw if s["codec_type"] == "video"), None)
-        require(video, "原片缺画面")
-        if video.get("duration"):
-            require(
-                max(e["out"] for e in clock["edits"])
-                <= float(video["duration"]) + 0.001,
-                "剪辑记录超出原片时长",
-            )
-        tracks = [s for s in raw if s["codec_type"] == "audio"]
-        require(0 <= p["audio_track"] < len(tracks), "原片音轨不存在")
+        check_source_edits(root, p, digest, clock)
         media(root / "底片.mp4", fps, frames)
         # Imports retain a source transcript, even for material removed before the first frame.
         from source_pauses import check_words
@@ -242,6 +253,9 @@ def inspect(root, stage, p, style, digest):
             )
             else []
         )
+        from screen_guard import active, validate
+        if active(root):
+            validate(root, clock, digest)
         narrative = root / "内容保留.json"
         if narrative.exists():
             from production_check import content
