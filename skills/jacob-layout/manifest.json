@@ -1,0 +1,30 @@
+{
+  "name": "jacob-layout",
+  "version": "2.1.0-rc.2",
+  "entry": "scripts/run.py",
+  "dependencies": [
+    "Python 3.11+",
+    "Pillow >=10 only for optional preview"
+  ],
+  "schemas": {
+    "input": 1,
+    "output": 1,
+    "review": 1,
+    "track": 2
+  },
+  "commands": [
+    "validate",
+    "run",
+    "verify",
+    "replay",
+    "compare",
+    "check-review",
+    "bind"
+  ],
+  "timebase": "0-based [start,end), absolute seconds projected to nearest body frame",
+  "scope": "semantic layout rehearsal",
+  "writes": [
+    "new output directory"
+  ],
+  "legacy": "scripts/jacob_layout.py"
+}

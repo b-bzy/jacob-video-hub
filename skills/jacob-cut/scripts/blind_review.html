@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>静音盲评 · Jacob Cut</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#162f2b;font:16px/1.6 system-ui,sans-serif}
+main{margin:auto;max-width:900px;padding:2em 5vw}h1{font-size:30px;margin:0}p{margin:8px 0 18px;color:#55695c}
+button,select,textarea{font:inherit;background:white;color:inherit;border:1px solid #bdccc4;border-radius:10px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:#125849}button[aria-pressed=true],button[type=submit]{background:#125849;color:white}
+nav,footer,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav{margin-bottom:12px}
+video{width:100%;max-height:46vh;display:block;background:#122222;border-radius:12px}
+fieldset{margin:15px 0;border:1px solid #ccd5cb;border-radius:10px;padding:12px}legend{padding:0 7px;font-weight:600}
+label{display:flex;align-items:center;gap:6px}textarea{width:100%;margin:12px 0}output{margin-left:auto;font-size:14px}small{color:#456455}
+</style>
+<main><h1>先看画面，谁在做什么？</h1>
+<p>两条视频都已静音。切换 A 和 B 会保留时间。看完两版后，按画面本身打分。版本名保存在独立的评后对照文件里。</p>
+<nav><button id="A">片段 A</button><button id="B">片段 B</button><button id="prev">前一帧</button><button id="next">后一帧</button><output id="frame"></output></nav>
+<video id="movie" controls muted playsinline preload="auto"></video>
+<details><summary>看完再展开，核对原话片段</summary><p>__CUES__</p></details>
+<p>0 分表示缺失或有误，1 分表示可理解但需要改，2 分表示清楚准确。单侧满分 8 分。</p>
+<form id="form"><div id="scores"></div>
+<div class="row"><label>更容易理解<select name="choice" required><option value="">请选择</option><option>A</option><option>B</option><option>接近</option><option>两版都要改</option></select></label>
+<label>问题程度<select name="severity" required><option value="">请选择</option><option>未发现</option><option>建议改进</option><option>影响理解</option><option>事实错误</option></select></label>
+<button type="button" id="stamp">记下当前帧</button></div>
+<textarea name="notes" rows="3" required placeholder="你看懂了什么？哪一处让你犹豫？"></textarea>
+<footer><button type="submit">导出本地意见</button><small>仅记录偏好和问题，不会批准样片或切换剪辑流程。</small></footer></form>
+</main>
+<script>
+const meta=__META__, $=id=>document.getElementById(id), v=$('movie'), form=$('form');
+const current=()=>Math.min(meta.frames-1,Math.floor(v.currentTime*meta.fps+1e-5));
+let active='';
+function choose(id){
+ if(active===id)return;
+ const at=v.currentTime,playing=!v.paused;active=id;v.pause();v.src=id+'.mp4';
+ v.onloadedmetadata=()=>{v.currentTime=Math.min(at,(meta.frames-0.5)/meta.fps);if(playing)v.play().catch(()=>{})};
+ for(const k of 'AB')$(k).setAttribute('aria-pressed',String(id===k));
+}
+for(const k of 'AB'){
+ $(k).onclick=()=>choose(k);
+ const box=document.createElement('fieldset');
+ box.innerHTML='<legend>片段 '+k+'</legend><div class="row"></div>';
+ for(const label of ['信息增量','原话对应','构图','节奏']){
+ const l=document.createElement('label');l.textContent=label;
+ const s=document.createElement('select');s.name=k+label;s.required=true;
+ for(const n of ['','0','1','2'])s.add(new Option(n||'—',n));l.append(s);box.lastChild.append(l)}
+ $('scores').append(box);
+}
+choose('A');
+v.ontimeupdate=()=>{$('frame').textContent=active+' · 第 '+current()+' 帧'};
+for(const [key,d] of [['prev',-1],['next',1]])$(key).onclick=()=>{
+ v.pause();v.currentTime=(Math.max(0,Math.min(meta.frames-1,current()+d))+.5)/meta.fps};
+$('stamp').onclick=()=>{v.pause();form.notes.value+=active+' 第 '+current()+' 帧　';form.notes.focus()};
+form.onsubmit=e=>{e.preventDefault();
+ const record={...meta,approval:false,feedback:Object.fromEntries(new FormData(form))};
+ const a=document.createElement('a');a.download='盲评-'+meta.pair+'.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+</script></html>

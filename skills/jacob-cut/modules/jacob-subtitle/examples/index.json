@@ -1,0 +1,48 @@
+[
+  {
+    "id": "minimal",
+    "kind": "Regression",
+    "version": "1",
+    "input": "request.json",
+    "expected": "awaiting_review",
+    "scope": "只测输入和文件交接，技术样本不作创意参考"
+  },
+  {
+    "id": "negative",
+    "kind": "Negative",
+    "version": "1",
+    "input": "invalid.json",
+    "expected": "exit 2",
+    "scope": "缺少必填帧率"
+  },
+  {
+    "id": "subtitle-boundary",
+    "skill": "jacob-subtitle",
+    "kind": "Edge",
+    "version": "0.2.0-rc.3",
+    "scene": "口播复核",
+    "relation": "限定和重复",
+    "ratio": "与画幅无关",
+    "density": "短句",
+    "approval": "test-only",
+    "scope": "核对限定语、同词重复、数字单位、正负号、否定和 200 毫秒的边界。",
+    "exclude": "只测局部交接和错误报告，不适用于创意判断、用户确认或整片验收",
+    "input": "edge/input/control.json",
+    "expected": "edge/expected/results.json",
+    "files": {
+      "config/variants.json": "41c021ef58a132a59963064e57bb803faf5ca0c77060383669c0568646000af1",
+      "expected/results.json": "62b5091933bed8dc7d0157ea7b9a3224e61954f06525c25069b4918d298b4bb6",
+      "input/control.json": "e230cfbff6af1452ed94c0157da8974c73747977e4f3b7c37fa15815174e1ad0",
+      "input/count.json": "b25b4d6153152f5c3acdafdacabba214be4ef90449ab08899abb862ea357135f",
+      "input/exact.json": "e2baab2dbace4b0ea886d27f384809aa0e29e9d263e6194eceb2ebdae55286c6",
+      "input/late.json": "8ca0435b218b600b1b5782f01e690c45a49ab54ddfd7834ff0eadaf5175d832f",
+      "input/lost.json": "77426cda6f724b40862c85533b441fc5e71d3d945628d619bf7624ecad4adf3c",
+      "input/negative.json": "c007a781b5261498fdfb1413b8189716cdbafd9536fea80c05a7cc852f08aa11",
+      "input/qualifier.json": "bd897700adc577df272655ab0e413a99718a15bc8a316ec6f8dc9facb71862a9",
+      "input/sentence.json": "cf7e368fbb1bfe144c12d88d05ad6d72c7c91686c9543ff2a0987c7471895212",
+      "input/sign.json": "242e2fba36e336d302d1916e7650715a1f94c4f1ef41cff9c1847d662957fd6d",
+      "input/units.json": "2bf97b75f4cc50e0e8e71863c1dd1418b5c7e0c949c1e097ddcbf074a2a2fdd4",
+      "input/width.json": "6e716b7935f951a54254b2cb9134550b784bdde2eca020da7cc106a8a5ca4c4d"
+    }
+  }
+]

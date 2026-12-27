@@ -1,0 +1,18 @@
+{
+  "name": "Studio · 摄像机",
+  "theme": {
+    "ink": "#12384C",
+    "ink2": "#135F64",
+    "cream": "#FFFDF4",
+    "accent": "#F37762",
+    "board_fill": "#FFFFFA",
+    "board_line": "#99C2B5",
+    "board_head": "#DBEEE8",
+    "board_text": "#133953",
+    "board_num": "#12716D",
+    "board_sub": "#35566A",
+    "board_rowline": "#D8E9DF",
+    "board_dots": ["#EA796B", "#F7B955", "#3BAF99"],
+    "veil": null
+  }
+}

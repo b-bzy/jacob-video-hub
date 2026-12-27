@@ -1,0 +1,4 @@
+{
+  "video": "testsrc2=s=320x180:r=30:d=3",
+  "audio": "sine=frequency=831:sample_rate=48000:duration=3"
+}

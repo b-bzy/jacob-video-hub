@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-subtitle / 输出",
+  "type": "object",
+  "required": [
+    "schema",
+    "status",
+    "issues",
+    "changes",
+    "count",
+    "word_count",
+    "verified_offsets_ms",
+    "max_error_ms",
+    "timing_review"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "blocked",
+        "needs_word_timing",
+        "awaiting_review"
+      ]
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "array"
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "word_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "verified_offsets_ms": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "max_error_ms": {},
+    "timing_review": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    }
+  },
+  "additionalProperties": false
+}

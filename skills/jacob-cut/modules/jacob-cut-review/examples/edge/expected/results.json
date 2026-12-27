@@ -1,0 +1,35 @@
+{
+  "control": {
+    "exit": 0,
+    "status": "awaiting_review",
+    "values": {
+      "body_frames": 90,
+      "points": [
+        0,
+        10,
+        35,
+        45,
+        70,
+        89
+      ]
+    },
+    "message": ""
+  },
+  "extra": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {
+      "issues.0.owner": "compose"
+    },
+    "message": "额外轨"
+  },
+  "shift": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {
+      "body_frames": 90,
+      "issues.0.at_frame": 17
+    },
+    "message": "时间戳"
+  }
+}

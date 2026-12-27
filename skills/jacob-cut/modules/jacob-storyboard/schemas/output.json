@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-storyboard / 输出",
+  "type": "object",
+  "required": [
+    "schema",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "needs_review"
+      ]
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "planned_frames": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "annotation_frames": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "coverage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "task": {
+      "type": "object"
+    },
+    "row": {
+      "type": "object"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    }
+  },
+  "additionalProperties": false
+}

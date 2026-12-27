@@ -1,0 +1,22 @@
+{
+  "control": {
+    "status": "awaiting_review",
+    "frames": 60,
+    "body_frames": 90,
+    "check_frames": [
+      0,
+      3,
+      7,
+      24,
+      30,
+      33,
+      36,
+      38,
+      40,
+      45,
+      59
+    ]
+  },
+  "short": "片头太短",
+  "mismatch": "正文帧数"
+}

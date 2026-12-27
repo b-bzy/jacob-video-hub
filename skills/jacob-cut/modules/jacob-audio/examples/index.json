@@ -1,0 +1,51 @@
+[
+  {
+    "id": "minimal",
+    "kind": "Regression",
+    "version": "1",
+    "input": "request.json",
+    "expected": "awaiting_listen",
+    "scope": "只测输入和文件交接，技术样本不作创意参考"
+  },
+  {
+    "id": "negative",
+    "kind": "Negative",
+    "version": "1",
+    "input": "invalid.json",
+    "expected": "exit 2",
+    "scope": "缺少必填帧率"
+  },
+  {
+    "id": "audio-boundary",
+    "skill": "jacob-audio",
+    "kind": "Edge",
+    "version": "0.4.0-rc.2",
+    "scene": "口播复核",
+    "relation": "声音事件",
+    "ratio": "与画幅无关",
+    "density": "短句",
+    "approval": "test-only",
+    "scope": "测试图包含两条音轨，第 0 轨有校准音，第 1 轨为静音。短音效及改名副本内容完全相同。",
+    "exclude": "只测局部交接和错误报告，不适用于创意判断、用户确认或整片验收",
+    "input": "edge/input/control.json",
+    "expected": "edge/expected/results.json",
+    "files": {
+      "config/variants.json": "3b8830cde10deca1df6ae0d6ed7d18458d3290bb2108777b49d06c478c6c712f",
+      "expected/results.json": "c4a6affeb4cdbd27cfc6b33e6d439498901b0ba17f0b3515347fffbfd1f46185",
+      "input/control.json": "e8ffc828aef13e06c8f01e0066676cfd6d694e27c109588493f51b90a9bed01b",
+      "input/double.json": "88650e68c26fe6621dc085e236b3e951b6a2a8b9acf46388501d9d5fc0edcfaf",
+      "input/overrun.json": "31a5752f8b86d4ddf4de20b5134ecd33dff437644eddf4e7d60012f29dba9777"
+    }
+  },
+  {
+    "id": "audio-cuts",
+    "skill": "jacob-audio",
+    "version": "0.3.0-rc.1",
+    "kind": "Regression",
+    "approval": "test-only",
+    "scope": "校准信号，画面零点与音轨相差 300 毫秒，剪去半秒，首尾和内部剪口须可逐一核对。",
+    "input": "cuts/make.py",
+    "expected": "awaiting_listen",
+    "guide": "cuts/README.md"
+  }
+]

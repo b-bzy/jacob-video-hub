@@ -1,0 +1,12 @@
+{
+  "id": "reveal",
+  "kind": "Regression",
+  "version": "1",
+  "skill": "jacob-broll",
+  "scene": "explainer",
+  "relation": "comparison",
+  "density": "medium",
+  "ratio": "16:9",
+  "exclude": "只检查封闭路径延后着色，不作为审美标准",
+  "approval": "test-only"
+}

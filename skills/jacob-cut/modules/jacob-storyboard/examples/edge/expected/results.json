@@ -1,0 +1,29 @@
+{
+  "control": {
+    "exit": 0,
+    "status": "needs_review",
+    "values": {
+      "task.word_indices": [
+        0,
+        2
+      ],
+      "task.anchors.1": [
+        1.5,
+        "售前"
+      ]
+    },
+    "message": ""
+  },
+  "late": {
+    "exit": 2,
+    "status": "failed",
+    "values": {},
+    "message": "时点不符"
+  },
+  "wrong": {
+    "exit": 2,
+    "status": "failed",
+    "values": {},
+    "message": "正文词表"
+  }
+}

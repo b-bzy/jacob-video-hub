@@ -1,0 +1,15 @@
+{
+  "id": "early",
+  "kind": "Edge",
+  "version": "1",
+  "skill": "jacob-broll",
+  "scene": "explainer",
+  "relation": "timing",
+  "density": "medium",
+  "ratio": "16:9",
+  "exclude": "只复用关系及节奏，不迁移事实或确认",
+  "approval": "pending",
+  "base": "timing",
+  "first": 45,
+  "expect": "标题结束即落笔"
+}

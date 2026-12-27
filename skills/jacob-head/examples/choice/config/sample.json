@@ -1,0 +1,6 @@
+{
+  "style": "05",
+  "frames": 60,
+  "video": "testsrc2=size=320x180:rate=30:duration=3",
+  "audio": "anoisesrc=color=pink:seed=118:sample_rate=48000:amplitude=0.22:duration=3"
+}

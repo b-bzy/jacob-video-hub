@@ -1,0 +1,22 @@
+{
+  "id": "cut-review-boundary",
+  "skill": "jacob-cut-review",
+  "kind": "Edge",
+  "version": "0.3.0-rc.1",
+  "scene": "口播复核",
+  "relation": "视频交付",
+  "ratio": "与画幅无关",
+  "density": "短句",
+  "approval": "test-only",
+  "scope": "三秒校准视频，共 90 帧。插入局部时点错误或重复音轨，验证复核者可定位问题并退回装配。",
+  "exclude": "只测局部交接和错误报告，不适用于创意判断、用户确认或整片验收",
+  "input": "edge/input/control.json",
+  "expected": "edge/expected/results.json",
+  "files": {
+    "config/variants.json": "37c8dc1fd727cb831428b5b1176ebb358a8ce01dc1792098d43a5390dec97306",
+    "expected/results.json": "b5e228a89c5e737353534fc0fab3777f7c22b677515a1e9e1e4f8980324d856b",
+    "input/control.json": "868a00f13dcda79a9f9f3481738c52d2b311836b13ad5d58c06065ef2054b77f",
+    "input/extra.json": "b73fd443054ab66a25cbdb55b51160d10fb61d64a9be2d033d7cbc1419645ac5",
+    "input/shift.json": "13d583a2b82e0ab2da1b4434b0c56438b78e9f529aaed279619fb4e1734c22d1"
+  }
+}

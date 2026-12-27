@@ -1,0 +1,28 @@
+{
+  "name": "jacob-storyboard",
+  "version": "0.3.0-rc.1",
+  "entry": "scripts/run.py",
+  "dependencies": [
+    "Python 3.11+"
+  ],
+  "schema": 1,
+  "writes": [
+    "output"
+  ],
+  "commands": [
+    "run",
+    "validate",
+    "check-review"
+  ],
+  "commands_required": [],
+  "schemas": {
+    "input": 1,
+    "output": 1,
+    "review": 1
+  },
+  "states": [
+    "needs_review"
+  ],
+  "scope": "rehearsal",
+  "timebase": "body frames / seconds [start,end)"
+}

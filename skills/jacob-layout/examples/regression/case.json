@@ -1,0 +1,18 @@
+{
+  "id": "regression",
+  "kind": "Regression",
+  "skill": "jacob-layout",
+  "version": "2.1.0-rc.1",
+  "scene": "screen_plus",
+  "relation": "按同一原话对照七种构图",
+  "ratio": "9:16 / 3:4 / 16:9",
+  "density": "九镜三章",
+  "scope": "检查起止帧、背景、原比例与导航",
+  "exclude": "定位图不代表真机可见",
+  "approval": "test-only",
+  "files": {
+    "config/sample.json": "2c27b15ba795b22b27f5a9e703bef31c51efa79770a82441bef5d8687dee7741",
+    "expected/result.json": "ff58d039a6ab26951fc844fc8b3723d4d7c664f72719c2ebdc54f4b08265212d",
+    "input/plan.json": "186b186f19bb540fa17f9ff3fd15ec742241373f0759183b0c2ed491158b53f6"
+  }
+}

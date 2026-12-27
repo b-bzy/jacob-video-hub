@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-layout / review",
+  "type": "object",
+  "required": [
+    "schema",
+    "run_id",
+    "result_sha256",
+    "reviewer",
+    "decision",
+    "observed",
+    "checked_frames",
+    "checks"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "result_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reviewer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "pending",
+        "reviewed",
+        "revise",
+        "exclude"
+      ]
+    },
+    "observed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checked_frames": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 0
+    },
+    "checks": {
+      "type": "object",
+      "required": [
+        "presenter",
+        "captions",
+        "focus",
+        "navigation"
+      ],
+      "properties": {
+        "presenter": {
+          "type": "boolean"
+        },
+        "captions": {
+          "type": "boolean"
+        },
+        "focus": {
+          "type": "boolean"
+        },
+        "navigation": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "retest": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false
+}

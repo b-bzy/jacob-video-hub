@@ -1,0 +1,30 @@
+{
+  "name": "jacob-subtitle",
+  "version": "0.2.0-rc.3",
+  "entry": "scripts/run.py",
+  "dependencies": [
+    "Python 3.11+"
+  ],
+  "schema": 1,
+  "writes": [
+    "output"
+  ],
+  "commands": [
+    "run",
+    "validate",
+    "check-review"
+  ],
+  "commands_required": [],
+  "schemas": {
+    "input": 1,
+    "output": 1,
+    "review": 1
+  },
+  "states": [
+    "blocked",
+    "needs_word_timing",
+    "awaiting_review"
+  ],
+  "scope": "rehearsal",
+  "timebase": "body frames / seconds [start,end)"
+}

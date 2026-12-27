@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-head / input",
+  "type": "object",
+  "required": [
+    "schema",
+    "fps",
+    "body_frames",
+    "frames",
+    "preset",
+    "scene",
+    "source",
+    "source_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1
+    },
+    "body_frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "preset": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "lock140-1.5s",
+        "lock140-3s",
+        "lock140"
+      ]
+    },
+    "scene": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "talking_head",
+        "screen_plus",
+        "board_rebuild"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

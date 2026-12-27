@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-subtitle / 输入",
+  "type": "object",
+  "required": [
+    "schema",
+    "fps",
+    "frames"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[1-9]\\d*(?:/[1-9]\\d*|\\.\\d+)?"
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "srt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "cues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "text"
+        ],
+        "properties": {
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "protect": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0,
+            "maxItems": 10000000,
+            "uniqueItems": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 10000000
+    },
+    "max_chars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "glossary": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "terms": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 2048,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "timing": {
+      "type": "string",
+      "enum": [
+        "word",
+        "sentence"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "description": "fps 使用帧率字符串，时间以秒计。帧、音轨、原片词序均从 0 开始，区间左闭右开。"
+}

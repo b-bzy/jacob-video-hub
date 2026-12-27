@@ -1,0 +1,106 @@
+{
+  "id": "vlog-curtain",
+  "fps": 30,
+  "width": 1280,
+  "height": 720,
+  "source": "https://xhslink.com/o/5yKN9PcPZ5V",
+  "note_id": "6971a591000000000a02e06d",
+  "reference_replay_frame": 4303,
+  "cut_frames": 4,
+  "shot_count": 9,
+  "black_frames": 20,
+  "mask_keys": [
+    [
+      56,
+      0
+    ],
+    [
+      65,
+      0.3333333333333333
+    ],
+    [
+      72,
+      0.3333333333333333
+    ],
+    [
+      81,
+      0.6666666666666666
+    ],
+    [
+      88,
+      0.6666666666666666
+    ],
+    [
+      97,
+      1
+    ]
+  ],
+  "labels_start": 105,
+  "typing": [
+    120,
+    150
+  ],
+  "film": [
+    195,
+    202,
+    209
+  ],
+  "end_exclusive": 257,
+  "typography": {
+    "label": [
+      181,
+      12,
+      140
+    ],
+    "kicker": [
+      304,
+      19,
+      325
+    ],
+    "title": [
+      352,
+      55,
+      460
+    ],
+    "caption": [
+      415,
+      17,
+      470
+    ],
+    "credit": [
+      566,
+      11,
+      290
+    ]
+  },
+  "jianying_settings": "见示例中的剪映截图。typography 为 720p 中的中心 Y、近似可见字高、模板最大宽。film 为漏光开始、换底片、结束（不含）。",
+  "sfx_frames": {
+    "tick": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      28,
+      32
+    ],
+    "rise": [
+      0,
+      36
+    ],
+    "whoosh": 32,
+    "gear": [
+      56,
+      72,
+      88
+    ],
+    "ignition": 105,
+    "keys": [
+      120,
+      150
+    ],
+    "projector": 195
+  }
+}

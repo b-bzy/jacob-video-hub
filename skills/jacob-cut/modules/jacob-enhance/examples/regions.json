@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "view": "vertical",
+      "id": "opening",
+      "kind": "presenter",
+      "source": [
+        204,
+        204
+      ],
+      "target": [
+        524,
+        524
+      ]
+    },
+    {
+      "view": "horizontal",
+      "id": "demo",
+      "kind": "screen",
+      "source": [
+        1280,
+        720
+      ],
+      "target": [
+        960,
+        540
+      ]
+    },
+    {
+      "view": "horizontal",
+      "id": "table",
+      "kind": "evidence",
+      "source": [
+        1280,
+        720
+      ],
+      "target": [
+        960,
+        540
+      ],
+      "observation": "small_text"
+    }
+  ]
+}

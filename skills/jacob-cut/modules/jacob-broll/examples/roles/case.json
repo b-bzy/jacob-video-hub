@@ -1,0 +1,14 @@
+{
+  "id": "roles",
+  "kind": "Reference",
+  "version": "1",
+  "skill": "jacob-broll",
+  "scene": "explainer",
+  "relation": "structure",
+  "density": "medium",
+  "ratio": "16:9",
+  "exclude": "只复用关系及节奏，不迁移事实或确认",
+  "approval": "pending",
+  "source": "已脱敏的手绘节奏练习，不附任何原始录屏或用户数据。",
+  "alternative": "以原图三栏逐一定位"
+}

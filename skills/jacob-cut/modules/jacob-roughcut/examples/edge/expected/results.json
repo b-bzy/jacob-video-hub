@@ -1,0 +1,26 @@
+{
+  "control": {
+    "exit": 0,
+    "status": "awaiting_listen",
+    "values": {
+      "source_word_indices": [
+        0,
+        1
+      ],
+      "frames": 74
+    },
+    "message": ""
+  },
+  "clipped": {
+    "exit": 2,
+    "status": "failed",
+    "values": {},
+    "message": "切进原话"
+  },
+  "omission": {
+    "exit": 2,
+    "status": "failed",
+    "values": {},
+    "message": "必留"
+  }
+}

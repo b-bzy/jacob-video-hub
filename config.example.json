@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "content_root": "~/Videos/works",
+  "state_root": "~/.local/state/jacob-video-hub",
+  "preferences": {
+    "aspects": ["16:9", "9:16", "3:4"],
+    "platforms": [],
+    "language": "zh-CN",
+    "style": "通用"
+  },
+  "check_updates": true
+}

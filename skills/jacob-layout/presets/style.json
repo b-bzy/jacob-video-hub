@@ -1,0 +1,34 @@
+{
+  "name": "Jacob · 三画幅语义切换",
+  "version": 2,
+  "subtitle": {},
+  "audio": {},
+  "head": null,
+  "progress": {
+    "style": "slim"
+  },
+  "broll": {},
+  "layouts": {
+    "vertical": {
+      "strategy": "semantic",
+      "background": "auto",
+      "wallpaper": "waves-arctic",
+      "palette": "yellow-blue",
+      "caption": "shared"
+    },
+    "xiaohongshu": {
+      "strategy": "semantic",
+      "background": "auto",
+      "wallpaper": "waves-arctic",
+      "palette": "yellow-blue",
+      "caption": "shared"
+    },
+    "horizontal": {
+      "strategy": "semantic",
+      "background": "auto",
+      "wallpaper": "waves-arctic",
+      "palette": "yellow-blue",
+      "caption": "shared"
+    }
+  }
+}

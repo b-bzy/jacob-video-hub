@@ -1,0 +1,12 @@
+{
+  "styles": {
+    "05-text-first": {
+      "lines": [
+        "CHECK",
+        "FIRST",
+        "THEN",
+        "MOVE"
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "frames": 90,
+  "media": "sample.mp4",
+  "size": [
+    320,
+    180
+  ],
+  "cover": 0,
+  "check_frames": [
+    10,
+    35,
+    70
+  ]
+}

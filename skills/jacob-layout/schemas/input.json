@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-layout / input",
+  "type": "object",
+  "required": [
+    "schema",
+    "case",
+    "reason",
+    "clock",
+    "scenes",
+    "view",
+    "profile",
+    "settings"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "case": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clock": {
+      "type": "object",
+      "required": [
+        "fps",
+        "frames",
+        "chapters"
+      ],
+      "properties": {
+        "fps": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "start"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "start": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "span",
+          "mode",
+          "cue",
+          "exit"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "span": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "group": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "talk",
+              "point",
+              "compare",
+              "desktop",
+              "phone",
+              "inspect",
+              "chapter",
+              "P1",
+              "P2R",
+              "P2S",
+              "P3M",
+              "P3D",
+              "P4",
+              "P5"
+            ]
+          },
+          "cue": {
+            "type": "string",
+            "minLength": 1
+          },
+          "exit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "presenter_size": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "view": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "vertical",
+        "xiaohongshu",
+        "horizontal"
+      ]
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "preview",
+        "master"
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "required": [
+        "strategy"
+      ],
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "semantic"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "auto",
+            "macos-desktop",
+            "freeform-canvas",
+            "ios-mobile"
+          ]
+        },
+        "wallpaper": {
+          "type": "string",
+          "minLength": 1
+        },
+        "palette": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "yellow-blue",
+            "native"
+          ]
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "shared",
+            "separate"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "presenter_size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  },
+  "additionalProperties": false
+}

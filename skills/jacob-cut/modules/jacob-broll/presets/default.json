@@ -1,0 +1,12 @@
+{
+  "ink": "#263735",
+  "key_seed": 17,
+  "paper_seed": 29,
+  "sample_rate": 48000,
+  "wash": {
+    "gold": "#FFE29F",
+    "mint": "#BDE9CF",
+    "coral": "#FFB9A3",
+    "sky": "#CAE3F6"
+  }
+}

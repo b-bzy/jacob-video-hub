@@ -1,0 +1,34 @@
+{
+  "starts": [
+    0,
+    90,
+    180,
+    300,
+    330,
+    510,
+    600,
+    660,
+    810
+  ],
+  "modes": [
+    "P1",
+    "P2R",
+    "P2S",
+    "P5",
+    "P3D",
+    "P3M",
+    "P1",
+    "P4",
+    "P1"
+  ],
+  "hidden": [
+    "04",
+    "08"
+  ],
+  "backgrounds": [
+    "freeform-canvas",
+    "macos-desktop",
+    "freeform-canvas"
+  ],
+  "approval": false
+}

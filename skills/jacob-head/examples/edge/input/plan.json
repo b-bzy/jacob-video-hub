@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "fps": "30",
+  "frames": 60,
+  "body_frames": 90,
+  "preset": "lock140-1.5s",
+  "scene": "talking_head"
+}

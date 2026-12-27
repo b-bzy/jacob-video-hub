@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-head / choice-input",
+  "type": "object",
+  "required": [
+    "schema",
+    "case",
+    "reason",
+    "style",
+    "sfx",
+    "config",
+    "assets"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "case": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "style": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "vlog-curtain"
+      ]
+    },
+    "sfx": {
+      "type": "boolean"
+    },
+    "config": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/voice"
+        },
+        {
+          "$ref": "#/$defs/asong"
+        },
+        {
+          "$ref": "#/$defs/curtain"
+        }
+      ]
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "insert": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "required": [
+            "file"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "start": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "text": {
+      "type": "object",
+      "required": [
+        "label",
+        "kicker",
+        "title",
+        "caption",
+        "credit"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 0
+        },
+        "kicker": {
+          "type": "string",
+          "minLength": 0
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 0
+        },
+        "credit": {
+          "type": "string",
+          "minLength": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "voice": {
+      "type": "object",
+      "required": [
+        "video",
+        "start",
+        "frames",
+        "styles"
+      ],
+      "properties": {
+        "video": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "type": "number",
+          "minimum": 0
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 240
+        },
+        "crop": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "skip_cover_frames": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 239
+        },
+        "weekly_matte": {
+          "type": "boolean"
+        },
+        "offset": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 0.5
+        },
+        "font": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "styles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "lines"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 0
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 2,
+                "maxItems": 4
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "asong": {
+      "type": "object",
+      "required": [
+        "video",
+        "photo",
+        "covers",
+        "inserts",
+        "text"
+      ],
+      "properties": {
+        "video": {
+          "type": "string",
+          "minLength": 1
+        },
+        "photo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "inserts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/insert"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "curtain": {
+      "type": "object",
+      "required": [
+        "shots",
+        "hero",
+        "next",
+        "text"
+      ],
+      "properties": {
+        "shots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/insert"
+          },
+          "minItems": 9,
+          "maxItems": 9
+        },
+        "hero": {
+          "$ref": "#/$defs/insert"
+        },
+        "next": {
+          "$ref": "#/$defs/insert"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "hero_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bold": {
+          "type": "string",
+          "minLength": 1
+        },
+        "serif": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "description": "相对路径以 --root 为准。start 按秒，frames 按 30 fps。仅 01–06 使用。07 固定 367 帧，横版固定 257 帧。"
+}

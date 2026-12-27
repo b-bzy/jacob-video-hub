@@ -1,0 +1,40 @@
+[
+  {
+    "id": "minimal",
+    "kind": "Regression",
+    "version": "1",
+    "input": "request.json",
+    "expected": "awaiting_listen",
+    "scope": "只测输入和文件交接，技术样本不作创意参考"
+  },
+  {
+    "id": "negative",
+    "kind": "Negative",
+    "version": "1",
+    "input": "invalid.json",
+    "expected": "exit 2",
+    "scope": "缺少必填帧率"
+  },
+  {
+    "id": "roughcut-boundary",
+    "skill": "jacob-roughcut",
+    "kind": "Edge",
+    "version": "0.3.0-rc.2",
+    "scene": "口播复核",
+    "relation": "保留与删减",
+    "ratio": "与画幅无关",
+    "density": "短句",
+    "approval": "test-only",
+    "scope": "用两段校准视频模拟词组的边界。原片首词为第 0 项，覆盖 0.10 至 1.10 秒。第二段按 1.1 倍处理。",
+    "exclude": "只测局部交接和错误报告，不适用于创意判断、用户确认或整片验收",
+    "input": "edge/input/control.json",
+    "expected": "edge/expected/results.json",
+    "files": {
+      "config/variants.json": "a1401b36f84562a23b30f4e21343354ef5e6f9a34a75b45988c8a7292c88da91",
+      "expected/results.json": "f0d447b1d383ac8e9c11d39d6939863ea79da7efb106bd81845c87cef700070a",
+      "input/clipped.json": "1dcdd50cda43251523083931bf18399bdc727bacb3d5ed47516538331945b7d5",
+      "input/control.json": "3a50bcc55187a017b2d4f8679e3c2d11ef83d58bd1af4490de34f669837de85e",
+      "input/omission.json": "fc529093b3c72fad718db6df06825eb44fdd7207bf7b27d63371fce90ee48ab0"
+    }
+  }
+]

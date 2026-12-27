@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-head / output",
+  "type": "object",
+  "required": [
+    "schema",
+    "fps",
+    "body_frames",
+    "frames",
+    "preset",
+    "scene",
+    "status",
+    "source_sha256",
+    "asset_sha256",
+    "preset_sha256",
+    "renderer_sha256",
+    "check_frames",
+    "asset",
+    "audio_packets",
+    "approval",
+    "delivery",
+    "rgb_mae_milli"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        2
+      ]
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1
+    },
+    "body_frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "preset": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "lock140-1.5s",
+        "lock140-3s",
+        "lock140"
+      ]
+    },
+    "scene": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "talking_head",
+        "screen_plus",
+        "board_rebuild"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "awaiting_review"
+      ]
+    },
+    "source_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "asset_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "preset_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "renderer_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "check_frames": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 1
+    },
+    "asset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audio_packets": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "approval": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "delivery": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "rgb_mae_milli": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false
+}

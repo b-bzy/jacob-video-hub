@@ -1,0 +1,22 @@
+{
+  "id": "storyboard-boundary",
+  "skill": "jacob-storyboard",
+  "kind": "Edge",
+  "version": "0.3.0-rc.1",
+  "scene": "口播复核",
+  "relation": "结构",
+  "ratio": "与画幅无关",
+  "density": "短句",
+  "approval": "test-only",
+  "scope": "第 0 和第 2 个正文词组同为售前，原话分别始于正文第 0、45 帧。动作允许与原声相差 0.2 秒，真实发音仍须绑定正确的词。",
+  "exclude": "只测局部交接和错误报告，不适用于创意判断、用户确认或整片验收",
+  "input": "edge/input/control.json",
+  "expected": "edge/expected/results.json",
+  "files": {
+    "config/variants.json": "5718216a7122ff269e00b12c6a2fe3f7fa409657dbae3fb73d2efffd4b41158b",
+    "expected/results.json": "b1ed7b593105bccb9ecccb00d3e801ed1853ca1d0e241cd2267617b1d22036ef",
+    "input/control.json": "cf857f82994c0d866d0eba20201d8e728b2604ecbbcf0b316024d3603291c7fc",
+    "input/late.json": "0dae53279bfa166a8d93a857c622eaedc25a5349d01cda78c8117d46f7f19b6d",
+    "input/wrong.json": "29641ebc2286c31591f78fd465bdd4bce5e98145bad5b7259881b1a3509ba5e3"
+  }
+}

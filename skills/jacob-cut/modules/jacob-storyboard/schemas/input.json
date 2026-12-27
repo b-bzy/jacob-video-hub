@@ -1,0 +1,292 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-storyboard / 输入",
+  "type": "object",
+  "required": [
+    "schema",
+    "fps",
+    "frames",
+    "mode"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[1-9]\\d*(?:/[1-9]\\d*|\\.\\d+)?"
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "mode": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "audit",
+        "propose"
+      ]
+    },
+    "table": {
+      "type": "string",
+      "minLength": 1
+    },
+    "shot": {
+      "type": "object",
+      "required": [
+        "shot",
+        "frames",
+        "fps",
+        "start",
+        "beats",
+        "reason"
+      ],
+      "properties": {
+        "schema": {
+          "type": "integer",
+          "enum": [
+            1
+          ]
+        },
+        "shot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scene": {
+          "type": "string",
+          "minLength": 1
+        },
+        "relation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ratio": {
+          "type": "string",
+          "minLength": 1
+        },
+        "density": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fps": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 160,
+            "maximum": 4096
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "title": {
+          "type": "string",
+          "minLength": 0
+        },
+        "title_frames": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "beats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "word",
+              "frame",
+              "spoken"
+            ],
+            "properties": {
+              "word": {
+                "type": "string",
+                "minLength": 1
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "spoken": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 512
+        },
+        "strokes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "span",
+              "points"
+            ],
+            "properties": {
+              "span": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 512
+              },
+              "fill": {
+                "type": "string",
+                "enum": [
+                  "gold",
+                  "mint",
+                  "coral",
+                  "sky"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 512
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 2,
+      "maxItems": 10000000
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cue": {
+      "type": "string",
+      "minLength": 1
+    },
+    "need": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "mechanism",
+        "structure",
+        "comparison",
+        "cause"
+      ]
+    },
+    "visible": {
+      "type": "string",
+      "minLength": 1
+    },
+    "alternative": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sketch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "asset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "word_indices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 1,
+      "maxItems": 3600,
+      "uniqueItems": true
+    },
+    "cue_range": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "选填，正文词序，含首不含尾。重复引文发生歧义时必填。"
+    },
+    "srt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cover_frames": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "description": "fps 使用帧率字符串，时间以秒计。帧、音轨、原片词序均从 0 开始，区间左闭右开。"
+}

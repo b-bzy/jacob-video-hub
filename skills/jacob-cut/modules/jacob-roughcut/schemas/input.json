@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-roughcut / 输入",
+  "type": "object",
+  "required": [
+    "schema",
+    "fps",
+    "source",
+    "audio_track",
+    "cuts"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[1-9]\\d*(?:/[1-9]\\d*|\\.\\d+)?"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audio_track": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "cuts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "in",
+          "out",
+          "speed",
+          "reason"
+        ],
+        "properties": {
+          "in": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "out": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.125,
+            "maximum": 8
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 10000000
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "word",
+          "reason"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "required_words": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+      },
+      "minItems": 0,
+      "maxItems": 10000000,
+      "uniqueItems": true
+    },
+    "target_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000000,
+      "exclusiveMinimum": 0
+    },
+    "story_order": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "additionalProperties": false,
+  "description": "fps 使用帧率字符串，时间以秒计。帧、音轨、原片词序均从 0 开始，区间左闭右开。"
+}

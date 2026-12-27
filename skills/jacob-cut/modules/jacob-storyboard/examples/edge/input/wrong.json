@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "fps": "30",
+  "frames": 90,
+  "mode": "propose",
+  "question": "售前分哪两步交接？",
+  "cue": "售前先核参数，售前再交接",
+  "need": "structure",
+  "actions": [
+    "画出参数核对",
+    "连接到接收人"
+  ],
+  "visible": "已知负责人的岗位",
+  "alternative": "依次展示两张有来源的交接记录",
+  "sketch": "still.png",
+  "asset": "overlay.mov",
+  "shot": {
+    "fps": "30",
+    "frames": 90,
+    "shot": "S01",
+    "start": 0,
+    "beats": [
+      {
+        "word": "售前",
+        "spoken": 0,
+        "frame": 0
+      },
+      {
+        "word": "售前",
+        "spoken": 45,
+        "frame": 51
+      }
+    ],
+    "reason": "分两拍说明核对和交接"
+  },
+  "words": [
+    [
+      0,
+      0.22,
+      "售前"
+    ],
+    [
+      0.22,
+      1.1,
+      "先核参数"
+    ],
+    [
+      1.5,
+      1.85,
+      "售前"
+    ],
+    [
+      1.85,
+      2.7,
+      "再交接"
+    ]
+  ],
+  "word_indices": [
+    0,
+    1
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "name": "jacob-head",
+  "version": "0.2.0-rc.2",
+  "entry": "scripts/run.py",
+  "dependencies": [
+    "Python 3.11+",
+    "Pillow >=10",
+    "FFmpeg with libx264",
+    "ffprobe"
+  ],
+  "schemas": {
+    "input": 1,
+    "output": 2,
+    "review": 1
+  },
+  "commands": [
+    "run",
+    "validate",
+    "verify",
+    "compare",
+    "replay",
+    "check-review"
+  ],
+  "timebase": "0-based half-open frames. Only lock_zoom replaces without retiming.",
+  "scope": "rehearsal",
+  "writes": [
+    "new output directory"
+  ],
+  "choices": {
+    "entry": "scripts/choices.py",
+    "schema": "choice-* v1",
+    "dependencies": [
+      "Python 3.11+",
+      "Pillow >=10",
+      "FFmpeg",
+      "ffprobe",
+      "NumPy",
+      "OpenCV for 01–06",
+      "U²-Net for 01/04/06",
+      "fonts per references/choices.md"
+    ],
+    "commands": [
+      "bind",
+      "gallery",
+      "validate",
+      "run",
+      "verify",
+      "replay",
+      "compare",
+      "check-review"
+    ],
+    "styles": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "vlog-curtain"
+    ],
+    "handoff": "audition only"
+  },
+  "zoom": [
+    "lock140-1.5s",
+    "lock140-3s",
+    "lock140"
+  ],
+  "preflight": {
+    "entry": "scripts/zoom_fit.py",
+    "input": "canvas rectangles in source pixels",
+    "schema": 1,
+    "approval": false
+  }
+}

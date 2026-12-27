@@ -1,0 +1,18 @@
+{
+  "id": "choice",
+  "kind": "Regression",
+  "skill": "jacob-head",
+  "version": "0.2.0-rc.2",
+  "scene": "talking_head",
+  "relation": "等长替换与声效",
+  "ratio": "9:16",
+  "density": "合成测试",
+  "scope": "05 第 0–59 帧，校验文案和原声",
+  "exclude": "无真人和审美结论",
+  "approval": "test-only",
+  "files": {
+    "config/sample.json": "866cd7e117349e4808204421c0ddd9c26376ee3d9a74d2b4a26e314110b81cf8",
+    "expected/result.json": "6f740f37518e22776f9419edd17a206dd0c3fe6997a9e620fc265c239df5a390",
+    "input/plan.json": "aa79c1a4b67e8e790d0b7b324d2f5be2eab6468826f13ce7cba5d0eea04b4fa2"
+  }
+}

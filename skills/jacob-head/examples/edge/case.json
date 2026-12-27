@@ -1,0 +1,18 @@
+{
+  "id": "edge",
+  "skill": "jacob-head",
+  "version": "0.2.0-rc.2",
+  "kind": "Edge",
+  "scene": "talking_head",
+  "relation": "开场时间窗口",
+  "ratio": "16:9",
+  "density": "合成测试",
+  "approval": "test-only",
+  "scope": "检查 44 帧截短、60 帧复现及 90 帧正文",
+  "exclude": "非真实口播，不能判断取景是否合适",
+  "files": {
+    "config/sample.json": "9e9bd5fcf2a6d813e1847e2716ad8edb2fa5fbbc0fb6d570c43906697b5518b6",
+    "expected/result.json": "54f62e8d0f2d9b9e7bef9ca972bb101d92a1c8087115f823db40300987ab4e2e",
+    "input/plan.json": "68905972cd4960f8d086f70a8d11d254af27d866ed778a3f106bcc400db15ade"
+  }
+}

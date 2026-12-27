@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-cut-review / 输入",
+  "type": "object",
+  "required": [
+    "schema",
+    "fps",
+    "frames",
+    "media",
+    "size",
+    "cover"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[1-9]\\d*(?:/[1-9]\\d*|\\.\\d+)?"
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "media": {
+      "type": "string",
+      "minLength": 1
+    },
+    "size": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "cover": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "check_frames": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "expected_sha": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proof": {
+      "type": "object",
+      "required": [
+        "media"
+      ],
+      "properties": {
+        "media": {
+          "type": "string",
+          "minLength": 1
+        },
+        "内容": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "frame",
+              "decision",
+              "detail"
+            ],
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "pass",
+                  "revise"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "retest": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000000
+        },
+        "剪口": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "frame",
+              "decision",
+              "detail"
+            ],
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "pass",
+                  "revise"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "retest": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000000
+        },
+        "音频": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "frame",
+              "decision",
+              "detail"
+            ],
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "pass",
+                  "revise"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "retest": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000000
+        },
+        "字幕": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "frame",
+              "decision",
+              "detail"
+            ],
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "pass",
+                  "revise"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "retest": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000000
+        },
+        "画面": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "frame",
+              "decision",
+              "detail"
+            ],
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "pass",
+                  "revise"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "retest": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000000
+        },
+        "技术": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "frame",
+              "decision",
+              "detail"
+            ],
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "decision": {
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "pass",
+                  "revise"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "retest": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000000
+        }
+      },
+      "additionalProperties": false
+    },
+    "dialogue": {
+      "type": "object",
+      "required": [
+        "clock",
+        "source",
+        "rough",
+        "source_review",
+        "rough_review",
+        "final_review",
+        "track"
+      ],
+      "properties": {
+        "clock": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rough": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_review": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rough_review": {
+          "type": "string",
+          "minLength": 1
+        },
+        "final_review": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_words": {
+          "type": "string",
+          "minLength": 1
+        },
+        "track": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_offset": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "description": "fps 使用帧率字符串，时间以秒计。帧、音轨、原片词序均从 0 开始，区间左闭右开。"
+}

@@ -1,0 +1,117 @@
+{
+  "type": "object",
+  "required": [
+    "schema",
+    "shot",
+    "request",
+    "frames",
+    "fps",
+    "keys",
+    "paper",
+    "tips",
+    "artifacts",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "shot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reveals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["stroke", "frame", "word", "fill"],
+        "additionalProperties": false,
+        "properties": {
+          "stroke": {"type": "integer", "minimum": 1},
+          "frame": {"type": "integer", "minimum": 0},
+          "word": {"type": "string", "minLength": 1},
+          "fill": {"type": "string", "enum": ["gold", "mint", "coral", "sky"]}
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+      },
+      "minItems": 0,
+      "maxItems": 512
+    },
+    "paper": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 1,
+      "maxItems": 512
+    },
+    "tips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "at",
+          "xy"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "xy": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 3600
+    },
+    "artifacts": {
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "preview"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

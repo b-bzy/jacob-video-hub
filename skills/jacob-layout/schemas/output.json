@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-layout / output",
+  "type": "object",
+  "required": [
+    "schema",
+    "case",
+    "reason",
+    "frames",
+    "check_frames",
+    "asset_sha256",
+    "approval",
+    "delivery",
+    "status",
+    "layout",
+    "canvas",
+    "fps",
+    "profile",
+    "scenes",
+    "backgrounds",
+    "settings",
+    "inputs_sha256",
+    "phone_review"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "case": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "check_frames": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 1
+    },
+    "asset_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "approval": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "delivery": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "awaiting_review"
+      ]
+    },
+    "layout": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "vertical",
+        "xiaohongshu",
+        "horizontal"
+      ]
+    },
+    "canvas": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "preview",
+        "master"
+      ]
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "minItems": 1
+    },
+    "backgrounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "minItems": 1
+    },
+    "settings": {
+      "type": "object",
+      "required": [
+        "strategy"
+      ],
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "semantic"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "auto",
+            "macos-desktop",
+            "freeform-canvas",
+            "ios-mobile"
+          ]
+        },
+        "wallpaper": {
+          "type": "string",
+          "minLength": 1
+        },
+        "palette": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "yellow-blue",
+            "native"
+          ]
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "shared",
+            "separate"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "inputs_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "phone_review": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "待真机复核"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

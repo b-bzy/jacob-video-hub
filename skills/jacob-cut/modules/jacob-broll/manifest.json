@@ -1,0 +1,28 @@
+{
+  "name": "jacob-broll",
+  "version": "0.7.0-rc.1",
+  "schema": 1,
+  "commands": [
+    "validate",
+    "run",
+    "verify",
+    "compare",
+    "replay",
+    "select",
+    "activate",
+    "handwriting"
+  ],
+  "dependencies": [
+    "Python >=3.11",
+    "Pillow >=10",
+    "FFmpeg with qtrle and libx264",
+    "Chinese font"
+  ],
+  "entry": "scripts/run.py",
+  "writes": [
+    "runs",
+    "objects",
+    "current.json"
+  ],
+  "scope": "title-pencil-preview"
+}

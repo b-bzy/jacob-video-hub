@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-audio / 输出",
+  "type": "object",
+  "required": [
+    "schema",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "validated",
+        "awaiting_listen",
+        "blocked"
+      ]
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "lufs": {
+      "type": "string",
+      "minLength": 1
+    },
+    "true_peak": {
+      "type": "string",
+      "minLength": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "silence_candidates": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "issue": {
+      "type": "string",
+      "minLength": 1
+    },
+    "listening": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "listen_frames": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "source_samples": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "heard": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "before": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "span": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "[a-f0-9]{64}"
+              },
+              "pcm": {
+                "type": "string",
+                "pattern": "[a-f0-9]{64}"
+              }
+            },
+            "required": [
+              "file",
+              "span",
+              "sha256",
+              "pcm"
+            ],
+            "additionalProperties": false
+          },
+          "after": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "span": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "[a-f0-9]{64}"
+              },
+              "pcm": {
+                "type": "string",
+                "pattern": "[a-f0-9]{64}"
+              }
+            },
+            "required": [
+              "file",
+              "span",
+              "sha256",
+              "pcm"
+            ],
+            "additionalProperties": false
+          },
+          "removed": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "span": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "[a-f0-9]{64}"
+              },
+              "pcm": {
+                "type": "string",
+                "pattern": "[a-f0-9]{64}"
+              }
+            },
+            "required": [
+              "file",
+              "span",
+              "sha256",
+              "pcm"
+            ],
+            "additionalProperties": false
+          },
+          "activity_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "deletions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "in": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "out": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "word": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "index",
+                "in",
+                "out",
+                "word",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0
+          }
+        },
+        "required": [
+          "frame",
+          "listen_frames",
+          "source_samples",
+          "heard",
+          "reason",
+          "before",
+          "after",
+          "deletions"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2
+    },
+    "sample_rate": {
+      "type": "integer",
+      "const": 48000
+    },
+    "timeline": {
+      "type": "string",
+      "pattern": "[a-f0-9]{64}"
+    },
+    "speech": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

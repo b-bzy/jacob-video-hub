@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-head / choice-output",
+  "type": "object",
+  "required": [
+    "schema",
+    "case",
+    "reason",
+    "frames",
+    "check_frames",
+    "asset_sha256",
+    "approval",
+    "delivery",
+    "status",
+    "style",
+    "canvas",
+    "fps",
+    "mode",
+    "mapping",
+    "sound",
+    "visual",
+    "inputs_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "case": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "check_frames": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 1
+    },
+    "asset_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "approval": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "delivery": {
+      "type": "boolean",
+      "enum": [
+        false
+      ]
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "awaiting_review"
+      ]
+    },
+    "style": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "vlog-curtain"
+      ]
+    },
+    "canvas": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "720x1280",
+        "1080x1920",
+        "1280x720"
+      ]
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "30"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "replace-preview",
+        "delayed-preview",
+        "standalone"
+      ]
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "sound": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "visual": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "inputs_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false,
+  "description": "preview.mp4 的待审测量。检查帧从 0 计。声效样点按 48 kHz，映射单位为 30 fps。"
+}

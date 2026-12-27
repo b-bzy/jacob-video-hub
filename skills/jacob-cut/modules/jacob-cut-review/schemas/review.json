@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-cut-review / 模块复核",
+  "type": "object",
+  "required": [
+    "schema",
+    "module",
+    "run_id",
+    "result_sha256",
+    "reviewer",
+    "time",
+    "scope",
+    "decision",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "module": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "jacob-cut-review"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "result_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[0-9a-f]{64}"
+    },
+    "reviewer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "time": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "pending",
+        "revise",
+        "reviewed"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 10000000
+    },
+    "retest": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false,
+  "description": "按记录 ID 与 result.json 的 SHA-256 关联，一次模块复核不授予发布或标准案例权限。"
+}

@@ -1,0 +1,22 @@
+{
+  "renderer": "jacob-cover",
+  "layout": "jacob",
+  "style": "studio",
+  "title_raw": "动手做第一条视频",
+  "title": ["动手做", "第一条视频"],
+  "title_source": "project",
+  "draft": true,
+  "portrait": {"pos": "br", "scale": 0.375, "x_off": -0.018},
+  "board": {
+    "type": "list",
+    "chrome": true,
+    "header": "剪辑练习 · 三步",
+    "rows": [
+      ["01", "选段", "留下关键操作"],
+      ["02", "配图", "看清每一步"],
+      ["03", "试听", "检查声音和画面"]
+    ]
+  },
+  "icons": [],
+  "aspects": ["4x3", "3x4", "16x9", "9x16"]
+}

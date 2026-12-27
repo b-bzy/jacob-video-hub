@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "shot": "reveal",
+  "scene": "explainer",
+  "relation": "comparison",
+  "ratio": "16:9",
+  "density": "medium",
+  "fps": "30",
+  "start": 60,
+  "frames": 100,
+  "size": [
+    768,
+    432
+  ],
+  "title": "",
+  "title_frames": 0,
+  "ink_weight": "strong",
+  "reason": "先看两张中性稿纸，讲到结果才分色。仅供离线回归。",
+  "beats": [
+    {
+      "frame": 0,
+      "spoken": 0,
+      "word": "两张"
+    },
+    {
+      "frame": 52,
+      "spoken": 52,
+      "word": "第一张退回"
+    },
+    {
+      "frame": 80,
+      "spoken": 80,
+      "word": "第二张通过"
+    }
+  ],
+  "strokes": [
+    {
+      "span": [
+        0,
+        18
+      ],
+      "points": [
+        [
+          150,
+          98
+        ],
+        [
+          287,
+          98
+        ],
+        [
+          331,
+          142
+        ],
+        [
+          331,
+          334
+        ],
+        [
+          150,
+          334
+        ],
+        [
+          150,
+          98
+        ]
+      ],
+      "fill": "coral",
+      "fill_at": 52
+    },
+    {
+      "span": [
+        20,
+        38
+      ],
+      "points": [
+        [
+          440,
+          98
+        ],
+        [
+          577,
+          98
+        ],
+        [
+          621,
+          142
+        ],
+        [
+          621,
+          334
+        ],
+        [
+          440,
+          334
+        ],
+        [
+          440,
+          98
+        ]
+      ],
+      "fill": "mint",
+      "fill_at": 80
+    }
+  ]
+}

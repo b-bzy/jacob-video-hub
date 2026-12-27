@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jacob-视频制作系统"
+  short_description: "自媒体口播与录屏准备、剪辑、三画幅验收、封面和本地交付"
+  default_prompt: "请用 $jacob-video-production 处理这期视频，按完整流程制作并交付本地发布包。"

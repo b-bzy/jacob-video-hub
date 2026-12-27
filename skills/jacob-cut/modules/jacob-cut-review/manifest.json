@@ -1,0 +1,35 @@
+{
+  "name": "jacob-cut-review",
+  "version": "0.3.0-rc.1",
+  "entry": "scripts/run.py",
+  "dependencies": [
+    "Python 3.11+",
+    "FFmpeg",
+    "ffprobe",
+    "NumPy >=1.24"
+  ],
+  "schema": 1,
+  "writes": [
+    "output"
+  ],
+  "commands": [
+    "run",
+    "validate",
+    "check-review"
+  ],
+  "commands_required": [
+    "ffmpeg",
+    "ffprobe"
+  ],
+  "schemas": {
+    "input": 1,
+    "output": 1,
+    "review": 1
+  },
+  "states": [
+    "blocked",
+    "awaiting_review"
+  ],
+  "scope": "rehearsal",
+  "timebase": "body frames / seconds [start,end)"
+}

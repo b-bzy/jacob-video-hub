@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "case": "continuous-comparison",
+  "reason": "先提问、对照两个方向，最后收束。三镜都在回答同一个问题。",
+  "clock": {
+    "fps": 30,
+    "frames": 270,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "识别方向"
+      },
+      {
+        "start": 2,
+        "name": "对照"
+      },
+      {
+        "start": 7,
+        "name": "结论"
+      }
+    ]
+  },
+  "view": "vertical",
+  "profile": "preview",
+  "presenter_size": [
+    204,
+    204
+  ],
+  "settings": {
+    "strategy": "semantic",
+    "caption": "separate"
+  },
+  "scenes": [
+    {
+      "id": "ask",
+      "span": [
+        0,
+        2
+      ],
+      "mode": "point",
+      "cue": "这两条路哪里不同？",
+      "exit": "开始指认两条路",
+      "group": "route"
+    },
+    {
+      "id": "chart",
+      "span": [
+        2,
+        7
+      ],
+      "mode": "compare",
+      "cue": "左边先向北，右边先向东。",
+      "exit": "两条路径已指完",
+      "group": "route"
+    },
+    {
+      "id": "close",
+      "span": [
+        7,
+        9
+      ],
+      "mode": "point",
+      "cue": "终点是同一个。",
+      "exit": "完成对照",
+      "group": "route"
+    }
+  ]
+}

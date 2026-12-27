@@ -1,0 +1,15 @@
+{
+  "name": "jacob-enhance",
+  "version": "0.1.0",
+  "schema": 1,
+  "entry": "scripts/run.py",
+  "scope": "quality-planning-only",
+  "dependencies": [
+    "Python 3.11+"
+  ],
+  "input": "references/handoff.md",
+  "writes": [],
+  "default_profile": "master",
+  "renders_media": false,
+  "usage": "python3 scripts/run.py <request.json|->"
+}

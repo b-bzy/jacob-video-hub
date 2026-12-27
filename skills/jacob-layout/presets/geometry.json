@@ -1,0 +1,188 @@
+{
+  "vertical": {
+    "name": "抖音",
+    "preview": [1080, 1920],
+    "master": [2160, 3840],
+    "guard": [43, 282, 886, 960],
+    "nav": [76, 298, 820, 44],
+    "subtitle": [76, 1146, 820, 84],
+    "captionFont": 50,
+    "layouts": {
+      "P1": {
+        "anchor": "center",
+        "presenter": [196, 392, 580, 580],
+        "content": null
+      },
+      "P2R": {
+        "anchor": "top-right",
+        "presenter": [631, 362, 298, 298],
+        "content": [43, 362, 560, 600]
+      },
+      "P2S": {
+        "anchor": "bottom-left",
+        "presenter": [43, 980, 262, 262],
+        "content": [43, 362, 886, 592],
+        "subtitle": [333, 1146, 596, 84],
+        "separate": {
+          "presenter": [43, 864, 262, 262],
+          "content": [43, 362, 886, 476],
+          "subtitle": [76, 1146, 820, 84]
+        }
+      },
+      "P3M": {
+        "anchor": "bottom-left",
+        "presenter": [43, 1030, 212, 212],
+        "content": [279, 362, 650, 760],
+        "subtitle": [283, 1146, 646, 84],
+        "separate": {
+          "presenter": [43, 914, 212, 212],
+          "content": [279, 362, 650, 760],
+          "subtitle": [76, 1146, 820, 84]
+        }
+      },
+      "P3D": {
+        "anchor": "bottom-left",
+        "presenter": [43, 1036, 206, 206],
+        "content": [43, 362, 886, 648],
+        "subtitle": [277, 1146, 652, 84],
+        "separate": {
+          "presenter": [43, 920, 206, 206],
+          "content": [43, 362, 886, 532],
+          "subtitle": [76, 1146, 820, 84]
+        }
+      },
+      "P4": {
+        "anchor": "none",
+        "presenter": null,
+        "content": [43, 362, 886, 764]
+      },
+      "P5": {
+        "anchor": "none",
+        "presenter": null,
+        "content": [76, 506, 820, 408]
+      }
+    }
+  },
+  "xiaohongshu": {
+    "name": "小红书",
+    "preview": [1080, 1440],
+    "master": [2880, 3840],
+    "guard": [43, 108, 886, 972],
+    "nav": [76, 124, 820, 44],
+    "subtitle": [76, 968, 820, 88],
+    "captionFont": 50,
+    "layouts": {
+      "P1": {
+        "anchor": "center",
+        "presenter": [226, 244, 520, 520],
+        "content": null
+      },
+      "P2R": {
+        "anchor": "top-right",
+        "presenter": [657, 188, 272, 272],
+        "content": [43, 188, 586, 588]
+      },
+      "P2S": {
+        "anchor": "bottom-left",
+        "presenter": [43, 840, 240, 240],
+        "content": [43, 188, 886, 626],
+        "subtitle": [311, 968, 618, 88],
+        "separate": {
+          "presenter": [43, 708, 240, 240],
+          "content": [43, 188, 886, 494],
+          "subtitle": [76, 968, 820, 88]
+        }
+      },
+      "P3M": {
+        "anchor": "bottom-left",
+        "presenter": [43, 884, 196, 196],
+        "content": [263, 188, 666, 756],
+        "subtitle": [267, 968, 662, 88],
+        "separate": {
+          "presenter": [43, 752, 196, 196],
+          "content": [263, 188, 666, 756],
+          "subtitle": [76, 968, 820, 88]
+        }
+      },
+      "P3D": {
+        "anchor": "bottom-left",
+        "presenter": [43, 892, 188, 188],
+        "content": [43, 188, 886, 678],
+        "subtitle": [259, 968, 670, 88],
+        "separate": {
+          "presenter": [43, 760, 188, 188],
+          "content": [43, 188, 886, 546],
+          "subtitle": [76, 968, 820, 88]
+        }
+      },
+      "P4": {
+        "anchor": "none",
+        "presenter": null,
+        "content": [43, 188, 886, 760]
+      },
+      "P5": {
+        "anchor": "none",
+        "presenter": null,
+        "content": [76, 326, 820, 408]
+      }
+    }
+  },
+  "horizontal": {
+    "name": "YouTube",
+    "preview": [1920, 1080],
+    "master": [3840, 2160],
+    "guard": [96, 76, 1728, 866],
+    "nav": [100, 80, 1720, 44],
+    "subtitle": [248, 862, 1424, 78],
+    "captionFont": 48,
+    "layouts": {
+      "P1": {
+        "anchor": "center",
+        "presenter": [627, 158, 666, 666],
+        "content": null
+      },
+      "P2R": {
+        "anchor": "top-left",
+        "presenter": [96, 144, 524, 524],
+        "content": [664, 144, 1160, 698]
+      },
+      "P2S": {
+        "anchor": "bottom-left",
+        "presenter": [96, 406, 436, 436],
+        "content": [568, 144, 1256, 698]
+      },
+      "P3M": {
+        "anchor": "bottom-left",
+        "presenter": [96, 728, 214, 214],
+        "content": [628, 144, 664, 698],
+        "subtitle": [352, 862, 1216, 78],
+        "separate": {
+          "presenter": [96, 628, 214, 214],
+          "content": [628, 144, 664, 698],
+          "subtitle": [248, 862, 1424, 78]
+        }
+      },
+      "P3D": {
+        "anchor": "bottom-left",
+        "presenter": [96, 754, 188, 188],
+        "content": [308, 144, 1516, 698],
+        "subtitle": [352, 862, 1216, 78],
+        "separate": {
+          "presenter": [96, 654, 188, 188],
+          "content": [308, 144, 1516, 698],
+          "subtitle": [248, 862, 1424, 78]
+        }
+      },
+      "P4": {
+        "anchor": "none",
+        "presenter": null,
+        "content": [96, 144, 1728, 698]
+      },
+      "P5": {
+        "anchor": "none",
+        "presenter": null,
+        "content": [300, 300, 1320, 390]
+      }
+    }
+  }
+}

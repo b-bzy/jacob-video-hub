@@ -1,0 +1,88 @@
+{
+  "control": {
+    "exit": 0,
+    "status": "awaiting_review",
+    "values": {
+      "max_error_ms": 200,
+      "timing_review.0.review_over_two_frames": true
+    },
+    "message": ""
+  },
+  "late": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {
+      "max_error_ms": 201
+    },
+    "message": "偏移超过"
+  },
+  "lost": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {},
+    "message": "必留词缺失"
+  },
+  "qualifier": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {},
+    "message": "限定语"
+  },
+  "sentence": {
+    "exit": 0,
+    "status": "needs_word_timing",
+    "values": {
+      "max_error_ms": null,
+      "timing_review": []
+    },
+    "message": ""
+  },
+  "count": {
+    "exit": 0,
+    "status": "awaiting_review",
+    "values": {
+      "max_error_ms": 0
+    },
+    "message": ""
+  },
+  "exact": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {
+      "max_error_ms": 0
+    },
+    "message": "核对数字与限定语"
+  },
+  "sign": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {
+      "max_error_ms": 0
+    },
+    "message": "核对数字与限定语"
+  },
+  "units": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {
+      "max_error_ms": 0
+    },
+    "message": "核对数字与限定语"
+  },
+  "negative": {
+    "exit": 2,
+    "status": "blocked",
+    "values": {
+      "max_error_ms": 0
+    },
+    "message": "核对数字与限定语"
+  },
+  "width": {
+    "exit": 0,
+    "status": "awaiting_review",
+    "values": {
+      "max_error_ms": 0
+    },
+    "message": ""
+  }
+}

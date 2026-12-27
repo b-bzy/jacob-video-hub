@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jacob-audio / 输入",
+  "type": "object",
+  "required": [
+    "schema",
+    "fps",
+    "frames",
+    "mode",
+    "source",
+    "track"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[1-9]\\d*(?:/[1-9]\\d*|\\.\\d+)?"
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "mode": {
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "voice",
+        "mix",
+        "cuts",
+        "listen"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "track": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "start",
+          "gain_db"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "gain_db": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 10000000
+    },
+    "media": {
+      "type": "string",
+      "minLength": 1
+    },
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "in": {
+            "type": "number",
+            "minimum": 0
+          },
+          "out": {
+            "type": "number",
+            "minimum": 0
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.125,
+            "maximum": 8
+          },
+          "body_frames": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "in",
+          "out",
+          "speed",
+          "body_frames",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 0
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "[a-f0-9]{64}"
+        },
+        "media": {
+          "type": "string",
+          "pattern": "[a-f0-9]{64}"
+        },
+        "timeline": {
+          "type": "string",
+          "pattern": "[a-f0-9]{64}"
+        }
+      },
+      "required": [
+        "source",
+        "media",
+        "timeline"
+      ],
+      "additionalProperties": false
+    },
+    "deletions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in": {
+            "type": "number",
+            "minimum": 0
+          },
+          "out": {
+            "type": "number",
+            "minimum": 0
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "index",
+          "in",
+          "out",
+          "word",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "source",
+        "rough",
+        "final"
+      ]
+    },
+    "transcript": {
+      "type": "string",
+      "minLength": 1
+    },
+    "offset": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": false,
+  "description": "fps 使用帧率字符串，时间以秒计。帧、音轨、原片词序均从 0 开始，区间左闭右开。 cuts 另需 media、edits、words、deletions 和 binding，不得叠加音效。source 为未剪原片，media 为剪后 48 kHz、24 位 PCM 人声。"
+}

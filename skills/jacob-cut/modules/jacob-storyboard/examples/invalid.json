@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "frames": 90,
+  "mode": "propose",
+  "question": "左边和右边有什么关系？",
+  "cue": "左边是起点，右边是终点",
+  "need": "structure",
+  "actions": [
+    "画出左边的起点",
+    "画出右边的终点"
+  ],
+  "visible": "原板只显示两个名字",
+  "alternative": "在原板并排标出两处位置",
+  "sketch": "still.png",
+  "asset": "overlay.mov",
+  "shot": {
+    "schema": 1,
+    "fps": "30",
+    "frames": 90,
+    "shot": "S01",
+    "scene": "explainer",
+    "relation": "structure",
+    "ratio": "16:9",
+    "density": "medium",
+    "start": 0,
+    "title": "",
+    "title_frames": 0,
+    "size": [
+      640,
+      360
+    ],
+    "beats": [
+      {
+        "frame": 0,
+        "spoken": 0,
+        "word": "左边"
+      },
+      {
+        "frame": 45,
+        "spoken": 45,
+        "word": "右边"
+      }
+    ],
+    "strokes": [
+      {
+        "span": [
+          0,
+          18
+        ],
+        "points": [
+          [
+            95,
+            145
+          ],
+          [
+            95,
+            210
+          ],
+          [
+            200,
+            210
+          ]
+        ]
+      },
+      {
+        "span": [
+          45,
+          69
+        ],
+        "points": [
+          [
+            445,
+            210
+          ],
+          [
+            550,
+            210
+          ],
+          [
+            550,
+            145
+          ]
+        ]
+      }
+    ],
+    "reason": "分别画出起点与终点，用左右关系区分"
+  }
+}

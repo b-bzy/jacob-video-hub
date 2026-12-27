@@ -1,0 +1,23 @@
+{
+  "control": {
+    "exit": 0,
+    "status": "awaiting_listen",
+    "values": {
+      "frames": 90,
+      "events.1.start": 25
+    },
+    "message": ""
+  },
+  "double": {
+    "exit": 2,
+    "status": "failed",
+    "values": {},
+    "message": "第 10 帧重复"
+  },
+  "overrun": {
+    "exit": 2,
+    "status": "failed",
+    "values": {},
+    "message": "越界"
+  }
+}

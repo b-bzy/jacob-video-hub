@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "shot": "DEMO",
+  "scene": "explainer",
+  "relation": "timing",
+  "ratio": "16:9",
+  "density": "medium",
+  "fps": "30",
+  "start": 300,
+  "frames": 90,
+  "size": [
+    768,
+    432
+  ],
+  "title": "落笔时点",
+  "title_frames": 45,
+  "beats": [
+    {
+      "word": "开始",
+      "spoken": 51,
+      "frame": 51
+    }
+  ],
+  "strokes": [
+    {
+      "span": [
+        51,
+        70
+      ],
+      "points": [
+        [
+          220,
+          200
+        ],
+        [
+          320,
+          280
+        ],
+        [
+          550,
+          100
+        ]
+      ]
+    }
+  ],
+  "reason": "测试标题时长和六帧提笔留白"
+}
