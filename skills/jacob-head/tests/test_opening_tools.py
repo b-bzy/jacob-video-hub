@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -77,6 +77,37 @@ class LocalTools(unittest.TestCase):
            "drawbox=t=fill:c=white:enable='gte(n,97)'", "-pix_fmt", "yuv420p", movie)
         with self.assertRaisesRegex(ValueError, "97"):
             verify_hero(movie, original, "vlog-curtain")
+
+    def test_bound_words_and_short_edits_in_both_openings(self):
+        for style, size in (("07", (360, 640)), ("vlog-curtain", (640, 360))):
+            w, h = size
+            title = self.home / (style + ".png")
+            image = Image.new("RGB", size, "#264568")
+            pen = ImageDraw.Draw(image)
+            pen.rectangle((3, 3, w-4, h-4), outline="#ffad5c", width=3)
+            pen.text((w//2, h//2), "TITLE", fill="white", font_size=28, anchor="mm")
+            image.save(title)
+            # The word occupies far below 1% of the pixels. Its disappearance
+            # must not be masked by unchanged background, border or title timing.
+            erase = f"drawbox=x={w//2-55}:y={h//2-25}:w=110:h=50:t=fill:c=0x264568:"
+            cases = [
+                ("normal", "null", None),
+                ("blank", erase + "enable='between(n,97,194)'", 97),
+                ("swapped", "drawbox=t=fill:c=white:enable='between(n,1,2)'", 1),
+                ("single", erase + "enable='eq(n,143)'", 143),
+                ("edge", "drawbox=x=2:y=30:w=5:h=28:t=fill:c=0x264568:enable='eq(n,194)'", 194),
+            ]
+            for label, effect, bad in cases:
+                with self.subTest(style=style, label=label):
+                    path = self.home / (style + "-" + label + ".mp4")
+                    ff("-loop", "1", "-framerate", "30", "-i", title, "-frames:v", "195",
+                       "-vf", effect, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                       "-pix_fmt", "yuv420p", path)
+                    if bad is None:
+                        self.assertEqual(verify_hero(path, title, style), [*range(4), *range(97, 195)])
+                    else:
+                        with self.assertRaisesRegex(ValueError, f"第 {bad} 帧"):
+                            verify_hero(path, title, style)
 
     def test_eight_requests_validate(self):
         command = [sys.executable, "-B", ROOT / "scripts/sample_openings.py", self.out]

@@ -2,6 +2,8 @@
 
 import argparse
 import hashlib
+import io
+import math
 import json
 import os
 import subprocess
@@ -41,6 +43,72 @@ def artwork(aspect):
     return f"正式封面_{aspect}.png"
 
 
+def media(path):
+    path = path.resolve(strict=True)
+    require(path.is_file() and path.stat().st_size, "请选择本地原片")
+    info = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height:format=duration", "-of", "json", path
+    ], timeout=30))
+    require(info["streams"], "原片缺少视频画面")
+    duration = float(info["format"]["duration"])
+    require(math.isfinite(duration) and duration > 0, "请核实原片时长")
+    return {"video": str(path), "video_sha256": digest(path), "seconds": duration, **info["streams"][0]}
+
+
+def extract(video, seconds):
+    from PIL import Image
+    data = subprocess.check_output([
+        "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe",
+        "-ss", str(seconds), "-i", video, "-map", "0:v:0", "-frames:v", "1",
+        "-f", "image2pipe", "-vcodec", "png", "pipe:1"
+    ], timeout=60)
+    with Image.open(io.BytesIO(data)) as frame:
+        return frame.convert("RGB")
+
+
+def selection_id(selection):
+    # Bind the requested point even when two source frames have identical pixels.
+    data = json.dumps(selection, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
+def verify_evidence(cfg, board, draft):
+    from PIL import Image
+    require(draft or board.get("crop_confirmed") is True, "请先确认原片裁区")
+    require(board.get("evidence_sha256") and board.get("image") and not board.get("images"),
+            "证据板需要本期裁区图和摘要")
+    image = Path(board["image"])
+    receipt = image.with_name("evidence.json")
+    require(image.is_absolute() and image.name == "crop.png" and not image.is_symlink()
+            and not receipt.is_symlink() and receipt.is_file()
+            and digest(image) == board["evidence_sha256"]
+            and digest(receipt) == board.get("evidence_record_sha256"), "裁区图、选帧记录或摘要变化")
+    record = read(receipt)
+    source = media(Path(cfg["video"]))
+    require(source["video_sha256"] == cfg["video_sha256"], "原片与裁区不符")
+    seconds, box = board.get("seek_seconds"), board.get("rect")
+    require(type(seconds) in (int, float) and math.isfinite(seconds) and 0 <= seconds < source["seconds"],
+            "裁区取帧时间无效或超出原片")
+    require(isinstance(box, list) and len(box) == 4 and all(type(v) is int for v in box),
+            "裁区需四个整数")
+    x, y, w, h = box
+    require(x >= 0 and y >= 0 and w > 0 and h > 0, "裁区坐标或宽高无效")
+    frame = extract(source["video"], seconds)
+    require(x+w <= frame.width and y+h <= frame.height and list(frame.size) == board.get("frame_size"),
+            "裁区超出画面或来源尺寸有误")
+    selection = dict(video_sha256=source["video_sha256"], seek_seconds=seconds,
+                     rect=box, frame_size=list(frame.size))
+    require(all(record.get(k) == v for k, v in selection.items())
+            and record.get("crop_sha256") == board["evidence_sha256"], "裁区记录与制作配置不符")
+    with Image.open(image) as crop:
+        require(crop.format == "PNG" and crop.mode == "RGB" and not getattr(crop, "is_animated", False)
+                and crop.size == (w, h) and crop.info.get("selection") == selection_id(selection),
+                "裁区图未绑定本期选帧时间与位置，请重新取帧")
+        require(crop.tobytes() == frame.crop((x, y, x+w, y+h)).tobytes(), "裁区像素与原片重取结果不符")
+    return selection
+
+
 def validate(cfg, *, draft=False):
     require(cfg.get("renderer") == "jacob-cover" and cfg.get("layout") == "jacob",
             "只接受 Jacob Cover 分层排版，整张重绘或 full_bleed 不能交付")
@@ -73,14 +141,11 @@ def validate(cfg, *, draft=False):
         for aspect in SIZES:
             source = board.get("images", {}).get(aspect) or board.get("image")
             require(source and Path(source).is_file(), f"缺少 {aspect} 内容板")
+    if board["type"] == "diagram":
+        from board_check import validate_diagram
+        validate_diagram(board)
     if board["type"] == "evidence":
-        if not draft:
-            require(board.get("crop_confirmed") is True, "请先确认原片裁区")
-            require(board.get("evidence_sha256"), "正式证据板缺少已确认的裁区摘要")
-        if "evidence_sha256" in board:
-            require(not board.get("images") and board.get("image") and not Path(board["image"]).is_symlink()
-                    and digest(Path(board["image"])) == board["evidence_sha256"],
-                    "已选证据裁区图有变化，请重新选择")
+        verify_evidence(cfg, board, draft)
     require(not ({"background", "bg", "portrait_path", "portrait_image", "theme", "full_bleed"} & set(cfg)),
             "请只用风格包和场景选项，禁止整图替代或覆盖人物、背景")
     style = cfg["style"]
@@ -144,10 +209,12 @@ def inspect_geometry(metrics, portrait_size=None):
                 and .339 * h <= ph <= .381 * h and py >= ty + th, f"{key} 人物越界或比例异常")
 
 
-def replay(cfg, stage, *, draft=False):
-    files = validate(cfg, draft=draft)
+def replay(cfg, stage, *, draft=False, files=None):
+    if files is None:
+        files = validate(cfg, draft=draft)
     video = Path(cfg["video"])
-    require(video.is_file() and digest(video) == cfg["video_sha256"], "本期原片与配置不一致")
+    if cfg["board"]["type"] != "evidence":
+        require(video.is_file() and digest(video) == cfg["video_sha256"], "本期原片与配置不一致")
 
     def asset_name(path):
         return (str(path.relative_to(COVER)) if path.is_relative_to(COVER)
@@ -170,16 +237,21 @@ def replay(cfg, stage, *, draft=False):
         inspect_geometry(metrics, original.size)
     outputs = {artwork(a): digest(stage / artwork(a)) for a in SIZES}
     outputs[METRICS] = digest(stage / METRICS)
-    return {"schema": 1, "style": cfg["style"], "title_raw": cfg["title_raw"],
-            "video_sha256": cfg["video_sha256"], "assets": assets, "outputs": outputs,
-            "layout_sha256": digest(COVER / "layout.py")}
+    record = {"schema": 1, "style": cfg["style"], "title_raw": cfg["title_raw"],
+              "video_sha256": cfg["video_sha256"], "assets": assets, "outputs": outputs,
+              "layout_sha256": digest(COVER / "layout.py")}
+    board = cfg["board"]
+    if board["type"] == "evidence":
+        record["evidence"] = dict(verify_evidence(cfg, board, draft), crop_sha256=board["evidence_sha256"],
+                                  record_sha256=board["evidence_record_sha256"], confirmed=not draft)
+    return record
 
 
 def check(folder, *, render=False, source_sha256=None, style=None, draft=False):
     folder = folder.resolve(strict=True)
     config = folder / "config.json"
     cfg = read(config)
-    validate(cfg, draft=draft)
+    files = validate(cfg, draft=draft)
     if source_sha256:
         require(cfg["video_sha256"] == source_sha256, "封面属于另一条原片")
     if style:
@@ -200,7 +272,7 @@ def check(folder, *, render=False, source_sha256=None, style=None, draft=False):
     before = digest(config)
     with tempfile.TemporaryDirectory(dir=folder.parent) as temp:
         stage = Path(temp)
-        record = replay(cfg, stage, draft=draft)
+        record = replay(cfg, stage, draft=draft, files=files)
         if draft:
             record.update(draft=True, approval=False)
         require(before == digest(config), "渲染过程中配置已变更")
@@ -224,7 +296,7 @@ def main():
     args = parser.parse_args()
     try:
         result = check(args.folder, render=args.command.endswith("render"), draft=args.command.startswith("draft-"))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
         parser.exit(2, f"封面退回 · {exc}\n")
     print("Jacob Cover 试排" if result.get("draft") else "Jacob Cover", result["style"], "四画幅、人物、背景、双行标题和内容板一致")
 

@@ -410,6 +410,9 @@ def build(cfg, aspect, *, geometry=None):
     pc = cfg.get("portrait") or {}
     board = cfg["board"]
     btype = board.get("type", "list")
+    if btype == "diagram":
+        from board_check import validate_diagram
+        validate_diagram(board)
     if aspect == "4x3":
         W, H = 1280, 960; m = 56; colw = int(W * 0.90); bw, bh = int(W * 0.80), int(H * 0.395)
     elif aspect == "3x4":

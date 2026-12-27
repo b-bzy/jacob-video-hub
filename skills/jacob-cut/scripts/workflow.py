@@ -290,7 +290,8 @@ def main():
             if args.cmd == "screen-scan":
                 result = scan(flow.source(), flow.project["audio_track"])
             else:
-                from workflow_checks import check_source_edits
+                from fractions import Fraction
+                from workflow_checks import check_source_edits, media
 
                 clock = load(root / "正文.json")
                 check_source_edits(root, flow.project, flow.digest, clock)
@@ -298,6 +299,11 @@ def main():
                 if args.filter:
                     print(result)
                     return
+                movie = root / "底片.mp4"
+                result["clock_verified_against_movie"] = False
+                if movie.exists():
+                    media(movie, Fraction(str(clock["fps"])), clock["frames"], audio=False)
+                    result["clock_verified_against_movie"] = True
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         if args.cmd == "text-cards":

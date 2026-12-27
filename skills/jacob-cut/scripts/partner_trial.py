@@ -19,7 +19,7 @@ RELEASES = {
         "entry": "scripts/choices.py",
         "version": "0.2.0-rc.2",
         "commit": "bf4b844a27a6d91e0b21717dfba3376a4c66886b",
-        "content": "fc6e4f91d3ce48fb6425f4b3a5a9023ba1181ebf2d54cba26b02fcdb83a7f77d",
+        "content": "207d61aa9e066fe811e60c24fcc19306e5d1dde0edc223ef84ffa2177e5f243b",
     },
     "layout": {
         "name": "jacob-layout",

@@ -6,10 +6,31 @@ sys.dont_write_bytecode = True
 
 import argparse
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import prepare_drafts as drafts
 import project as pr
+
+
+def check_platform(label, package):
+    """Share the platform adapter's local rules without creating handoff files."""
+    if label == "X":
+        # build_package has checked the text budget. No conversion, login or API call.
+        return
+    tool = Path(__file__).resolve().with_name("intake_rules.mjs")
+    result = subprocess.run(
+        ["node", str(tool), drafts.SLOTS[label][0]],
+        input=json.dumps(package, ensure_ascii=False).encode(),
+        env={"PATH": os.environ["PATH"], "LANG": "en_US.UTF-8"},
+        capture_output=True, timeout=60,
+    )
+    if result.returncode or not result.stdout:
+        raise ValueError("需要可用的 Node.js 18+ 和同版离线平台校验模块")
+    report = json.loads(result.stdout)
+    if report.get("valid") is not True:
+        raise ValueError("平台校验未通过，" + "，".join(report["errors"]))
 
 
 def check(work, labels=None):
@@ -25,7 +46,8 @@ def check(work, labels=None):
             if label in done:
                 raise ValueError("本平台已登记发布，不重复准备")
             options = settings.get(label, {})
-            drafts.build_package(work, manifest, fields, label, options)
+            package = drafts.build_package(work, manifest, fields, label, options)
+            check_platform(label, package)
             results[label] = {
                 "status": "LOCAL_ONLY", "video": aspect,
                 "covers": {ratio: "专用" if ratio in options.get("covers", {}) else "通用"

@@ -17,6 +17,10 @@ def _region(view, name, kind, slot, span=None):
     """Use the actual source crop. Missing metadata is a request to inspect."""
     crop = slot.get("crop_src")
     source = slot.get("source")
+    if source is not None:
+        require(type(source) is list and len(source) == 2
+                and all(type(n) is int and n > 0 for n in source),
+                "源图尺寸必须为正整数宽高 " + name)
     if crop is not None:
         if isinstance(crop, dict):
             crop = [crop.get(k) for k in ("x", "y", "w", "h")]
@@ -24,7 +28,13 @@ def _region(view, name, kind, slot, span=None):
                 and all(type(n) is int for n in crop)
                 and min(crop[:2]) >= 0 and min(crop[2:]) > 0,
                 "裁区必须是有效的 [x,y,w,h] " + name)
-        source = crop[2:]
+        if source is not None:
+            require(crop[0] + crop[2] <= source[0] and crop[1] + crop[3] <= source[1],
+                    "裁区超出源图范围 " + name)
+        # Fixed A-roll boxes are produced from the measured source by layout_plan.
+        # A semantic slot with no original size cannot establish its crop bounds.
+        if source is not None or span is None:
+            source = crop[2:]
     target = slot.get("target")
     if target is None and "w" in slot and "h" in slot:
         target = [slot["w"], slot["h"]]
@@ -57,7 +67,9 @@ def regions(view, layout, hints=None):
             kind = "screen"
         elif not kind:
             observed = (hints or {}).get((view, name), set())
-            kind = next(iter(observed)) if len(observed) == 1 else "screen"
+            kind = next(iter(observed)) if len(observed) == 1 else "unknown"
+        if kind not in ("screen", "evidence", "footage", "editable"):
+            kind = "unknown"
         yield _region(view, name, kind, slot, span)
     if "aroll" in layout:
         yield _region(view, "aroll", "footage", layout["aroll"])
@@ -81,6 +93,16 @@ def route(flow, status, observations=None):
         for view, name, kind in manual:
             if kind != "presenter":
                 hints.setdefault((view, name), set()).add(kind)
+    # Layout boxes alone do not identify their content. Only use the chosen
+    # type of a current storyboard entry, never a layout mode, topic or filename.
+    board = flow.root / "分镜.json"
+    if stages.get("storyboard", {}).get("status") == "passed" and board.is_file():
+        require(not board.is_symlink(), "分镜类型核对不接受链接")
+        for shot in load(board):
+            chosen = {"line_art": "editable", "evidence": "evidence"}.get(shot.get("pick"))
+            if chosen:
+                for view in flow.project["canvases"]:
+                    hints.setdefault((view, shot["id"]), set()).add(chosen)
     rows = []
     for view in flow.project["canvases"]:
         if stages["layout:" + view]["status"] != "passed":
@@ -90,7 +112,16 @@ def route(flow, status, observations=None):
         rows.extend(regions(view, layout, hints))
     if not rows and observations is None:
         return dict(report, reason="等待版式或本次实测区域")
-    decisions = inspect(dict(schema=1, items=rows))
+    # Unknown material must not be sent to Enhance, even if the pixel counts
+    # suggest a confident keep/plan decision. Ask for a typed observation first.
+    known = [row for row in rows if row["kind"] != "unknown"]
+    decisions = inspect(dict(schema=1, items=known))
+    for row in rows:
+        if row["kind"] == "unknown":
+            key = row["view"], row["id"], row["kind"]
+            require(key not in decisions, "内容槽重复 " + row["id"])
+            decisions[key] = dict(row, action="inspect",
+                                  reason="内容类型待核，请核对分镜选项或用 quality --input 补充素材类型和实测裁区")
     if manual:
         for key, row in manual.items():
             view = row["view"]

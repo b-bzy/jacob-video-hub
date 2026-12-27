@@ -44,6 +44,7 @@ def protect(operations, limits, clock):
         start, end = number(op["in"]), number(op["out"])
         require(0 <= start < end, "操作时间错误 " + name)
         cursor, first, last = start, None, None
+        declared_frames = Fraction(0)
         for edit in clock["edits"]:
             a, b = number(edit["in"]), number(edit["out"])
             low, high = max(a, start), min(b, end)
@@ -54,17 +55,28 @@ def protect(operations, limits, clock):
                     "操作被剪断、重复或乱序 " + name)
             require(number(edit["speed"]) <= number(limits[kind]),
                     "操作速度超过项目限速 " + name)
+            declared_frames += (high - low) * fps / number(edit["speed"])
             if first is None:
                 first = lo + (low-a) * (hi-lo) / (b-a)
             last = lo + (high-a) * (hi-lo) / (b-a)
             cursor = high
         require(cursor == end and last > first, "未完整保留操作 " + name)
+        # Apply the cap to the whole action before rounding either boundary.
+        # A per-cut allowance would compound on short adjacent edits.
+        actual = last - first
+        original = (end - start) * fps
+        precision = Fraction(1, 10**7)  # Only absorb decimal serialization noise.
+        require(actual * number(limits[kind]) + precision >= original,
+                "操作实际速度超过项目限速 " + name)
+        require(abs(actual - declared_frames) <= 1 + precision,
+                "操作总帧长与声明倍速不符 " + name)
         while pending and pending[0][0] <= start:
             _, earlier_end = heapq.heappop(pending)
             frontier = max(frontier, earlier_end)
         require(first >= frontier, "操作先后顺序与原片不符 " + name)
         heapq.heappush(pending, (end, last))
-        spans.append(dict(id=name, kind=kind, body_frames=[math.floor(first), math.ceil(last)]))
+        spans.append(dict(id=name, kind=kind, body_frames=[math.floor(first), math.ceil(last)],
+                          effective_frames=float(actual), effective_rate=float(original / actual)))
     return spans
 
 

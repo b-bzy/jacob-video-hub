@@ -179,6 +179,88 @@ class Workshop(unittest.TestCase):
             self.call("prepare", *self.common, "--output", "rejected", ok=False)
             self.assertFalse((self.root/"rejected").exists())
 
+    def test_cv09_diagram_structure_and_real_render(self):
+        def board(shape, content):
+            return dict(type="diagram", header="流程示意", shape=shape, content=content)
+
+        good = board("loopline", {"nodes": ["输入", "操作", "结果"]})
+        save(self.analysis, {"board": good})
+        self.call("prepare", *self.common, "--confirm-title", "--output", "diagram")
+        spec = self.root/"diagram/config.json"
+        cfg = load(spec)
+        for malformed in (
+            board("loopline", {"nodes": []}),
+            board("loopline", {"nodes": ["输入", " "]}),
+            board("loopline", {"nodes": "重复"}),
+            board("loopline", {"nodes": ["词"]*7}),
+            board("loopline", {"nodes": ["A","B","C","D","E"], "loop": {"from": 0, "to": 5}}),
+            board("split", {"root": "起点", "lanes": [{"label": "一"}]}),
+            board("arrows3", {"root": "起点", "lanes": [{"label": ""}]*3}),
+            board("funnel", {"top": ["甲", "乙"], "bands": []}),
+            board("balance", {"left": {"label": "甲"}, "right": {}}),
+        ):
+            save(self.analysis, {"board": malformed})
+            self.call("prepare", *self.common, "--confirm-title", "--output", "invalid", ok=False)
+            self.assertFalse((self.root/"invalid").exists())
+        bad = board("loopline", {"nodes": []})
+        save(spec, dict(cfg, board=bad))
+        self.assertIn("关系图", self.call("render", "diagram", tool=CONTRACT, ok=False))
+        self.assertFalse((self.root/"diagram/封面验收.json").exists())
+        save(spec, cfg)
+        self.call("render", "diagram", tool=CONTRACT)
+        self.call("verify", "diagram", tool=CONTRACT)
+        self.assertEqual(len(list((self.root/"diagram").glob("正式封面_*.png"))), 4)
+        save(spec, dict(cfg, board=bad))
+        self.assertIn("关系图", self.call("verify", "diagram", tool=CONTRACT, ok=False))
+
+    def test_cv10_selection_record_and_pixel_binding(self):
+        from PIL.PngImagePlugin import PngInfo
+
+        self.call("evidence", "--video", self.demo, "--output", "selected",
+                  "--at", "0.4", "--rect", "12", "16", "160", "80")
+        save(self.analysis, {"board": {"type": "evidence", "header": "原片选区"}})
+        args = [*self.common, "--confirm-title", "--evidence", "selected", "--confirm-crop"]
+        stable = self.root/"selected/evidence.json"
+        original = stable.read_bytes()
+        selection = load(stable)
+        bad = ({"seek_seconds": 12}, {"rect": [310, 170, 160, 80]},
+               {"seek_seconds": 0.401}, {"rect": [14, 16, 160, 80]},
+               {"frame_size": [320, 170]}, {"seek_seconds": True}, {"rect": [12, 16, 160.0, 80]})
+        for patch in bad:
+            save(stable, dict(selection, **patch))
+            self.call("prepare", *args, "--output", "invalid", ok=False)
+            self.assertFalse((self.root/"invalid").exists())
+        stable.write_bytes(original)
+        image = self.root/"selected/crop.png"
+        data = image.read_bytes()
+        # A replaced PNG can carry the original metadata and a refreshed file digest.
+        with Image.open(image) as img:
+            metadata = PngInfo()
+            metadata.add_text("selection", img.info["selection"])
+        Image.new("RGB", (160, 80), "blue").save(image, pnginfo=metadata)
+        save(stable, dict(selection, crop_sha256=digest(image)))
+        self.assertIn("像素", self.call("prepare", *args, "--output", "invalid", ok=False))
+        image.write_bytes(data)
+        stable.write_bytes(original)
+        self.call("prepare", *args, "--output", "art")
+        cfg_file = self.root/"art/config.json"
+        cfg = load(cfg_file)
+        for patch in bad[:4]:
+            save(cfg_file, dict(cfg, board=dict(cfg["board"], **patch)))
+            self.assertIn("裁区", self.call("render", "art", tool=CONTRACT, ok=False))
+            self.assertFalse((self.root/"art/封面验收.json").exists())
+        save(cfg_file, cfg)
+        self.call("render", "art", tool=CONTRACT)
+        self.call("verify", "art", tool=CONTRACT)
+        record = load(self.root/"art/封面验收.json")["evidence"]
+        for key in ("seek_seconds", "rect", "video_sha256", "crop_sha256", "frame_size"):
+            self.assertEqual(record[key], selection[key])
+        save(stable, dict(selection, seek_seconds=0.401))
+        self.assertIn("裁区", self.call("verify", "art", tool=CONTRACT, ok=False))
+        stable.write_bytes(original)
+        save(cfg_file, dict(cfg, board=dict(cfg["board"], rect=[14, 16, 160, 80])))
+        self.assertIn("裁区", self.call("verify", "art", tool=CONTRACT, ok=False))
+
     def test_cv10_candidate_and_explicit_crop(self):
         result = self.call("evidence", "--video", self.demo, "--output", "auto")
         self.assertGreater(len(result["samples"]), 1)

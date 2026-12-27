@@ -1,14 +1,12 @@
 """本机封面工具箱。只使用指定的原片及素材，默认试排。"""
 import argparse
-import io
 import json
-import math
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageStat
+from PIL import Image, ImageDraw, ImageFilter, ImageStat, PngImagePlugin
 
 from authorized_packs import (SKILL, RATIOS, add_pack, checked, digest, directory,
                          external, inspect_pack, read, require, write)
@@ -23,23 +21,10 @@ def output(folder):
     return folder
 
 
-def media(path):
-    path = path.resolve(strict=True)
-    require(path.is_file() and path.stat().st_size, "请选择本地原片")
-    info = json.loads(subprocess.check_output([
-        "ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-select_streams", "v:0",
-        "-show_entries", "stream=width,height:format=duration", "-of", "json", path
-    ], timeout=30))
-    require(info["streams"], "原片缺少视频画面")
-    duration = float(info["format"]["duration"])
-    require(math.isfinite(duration) and duration > 0, "请核实原片时长")
-    return {"video": str(path), "video_sha256": digest(path), "seconds": duration, **info["streams"][0]}
-
-
 def preflight(args):
     issues = []
     try:
-        source = media(args.video)
+        source = contract.media(args.video)
     except (OSError, ValueError, subprocess.SubprocessError, KeyError):
         issues.append("原片缺失、无法解码或时长有误")
         source = {}
@@ -74,25 +59,15 @@ def recommend(pack, title):
         key.casefold() in words for key in keywords[file]) and (pack / "icons" / file).is_file()]
 
 
-def extract(video, seconds):
-    data = subprocess.check_output([
-        "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe",
-        "-ss", str(seconds), "-i", video, "-map", "0:v:0", "-frames:v", "1",
-        "-f", "image2pipe", "-vcodec", "png", "pipe:1"
-    ], timeout=60)
-    with Image.open(io.BytesIO(data)) as frame:
-        return frame.convert("RGB")
-
-
 def evidence(args):
-    source = media(args.video)
+    source = contract.media(args.video)
     duration = source["seconds"]
     times = ([args.at] if args.at is not None else [duration*i/9 for i in range(1, 9)])
     scores, top, best = [], -1, None
     for t in times:
         require(0 <= t < duration, "时间点超出原片")
         try:
-            frame = extract(source["video"], t)
+            frame = contract.extract(source["video"], t)
         except (OSError, subprocess.CalledProcessError):
             continue
         small = frame.convert("L")
@@ -108,10 +83,12 @@ def evidence(args):
     require(0 <= x < x+width <= best.width and 0 <= y < y+height <= best.height, "裁区超出原画面")
     out = output(args.output)
     crop = out / "crop.png"
-    best.crop((x, y, x+width, y+height)).save(crop)
-    record = {"video_sha256": source["video_sha256"], "seek_seconds": chosen,
-              "frame_size": list(best.size), "rect": [x, y, width, height],
-              "samples": scores, "crop_sha256": digest(crop), "confirmed": False}
+    selection = dict(video_sha256=source["video_sha256"], seek_seconds=chosen,
+                     frame_size=list(best.size), rect=[x, y, width, height])
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_text("selection", contract.selection_id(selection))
+    best.crop((x, y, x+width, y+height)).save(crop, pnginfo=metadata)
+    record = dict(selection, samples=scores, crop_sha256=digest(crop), confirmed=False)
     write(out / "evidence.json", record)
     return record
 
@@ -129,12 +106,16 @@ def board_for(args, source):
                 and isinstance(board.get("content"), dict), "请选择受支持的关系图")
     elif kind == "evidence":
         require(args.evidence and (not args.confirm_title or args.confirm_crop), "需提供原片裁区，定稿前请明确确认裁区")
-        image = (args.evidence / "crop.png").resolve(strict=True)
-        record = read(args.evidence / "evidence.json")
-        require(record["video_sha256"] == source["video_sha256"] and record["crop_sha256"] == digest(image)
-                and image.parent == args.evidence.resolve(), "证据图片或原片不一致")
+        require(not args.evidence.is_symlink(), "裁区目录不能是链接")
+        folder = args.evidence.resolve(strict=True)
+        image, receipt = folder / "crop.png", folder / "evidence.json"
+        require(not image.is_symlink() and not receipt.is_symlink(), "裁区文件不能是链接")
+        record = read(receipt)
+        require(record["video_sha256"] == source["video_sha256"] and record["crop_sha256"] == digest(image),
+                "证据图片或原片不一致")
         board.update(image=str(image), evidence_sha256=record["crop_sha256"], seek_seconds=record["seek_seconds"],
-                     rect=record["rect"], crop_confirmed=bool(args.confirm_crop))
+                     rect=record["rect"], frame_size=record["frame_size"], crop_confirmed=bool(args.confirm_crop),
+                     evidence_record_sha256=digest(receipt))
     else:
         require(kind == "list", "不支持的内容板类型")
     return board
@@ -160,7 +141,7 @@ def config(args, source, style, *, draft):
 
 
 def prepare(args):
-    cfg = config(args, media(args.video), args.style, draft=not args.confirm_title)
+    cfg = config(args, contract.media(args.video), args.style, draft=not args.confirm_title)
     dest = output(args.output)
     write(dest/"config.json", cfg)
     return {"draft": cfg["draft"], "title_raw": cfg["title_raw"], "style": cfg["style"], "icons": cfg["icons"]}
@@ -168,7 +149,7 @@ def prepare(args):
 
 def compare(args):
     require(2 <= len(args.styles) <= 3 and len(set(args.styles)) == len(args.styles), "请选择不同的两款或三款")
-    source = media(args.video)
+    source = contract.media(args.video)
     configs = [config(args, source, s, draft=True) for s in args.styles]
     folder = output(args.output)
     sheet = Image.new("RGB", (380 * len(configs), 4*320), "white")

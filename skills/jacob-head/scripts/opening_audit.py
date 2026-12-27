@@ -124,25 +124,54 @@ def visuals(path, source, style, count):
 
 
 def verify_hero(path, original, style):
-    """Compare the decoded first shot and full reveal against the bound artwork."""
+    """Trace all unmasked artwork frames, including short edits between keyframes."""
     import numpy as np
     from PIL import Image, ImageOps
 
-    w, h = (180, 320) if style == "07" else (320, 180)
-    points = [0, 3, 97, 120, 150, 194]
-    filters = "+".join(f"eq(n,{i})" for i in points)
-    raw = decode(path, [], ["-an", "-vf", f"select='{filters}',scale={w}:{h}",
-                              "-fps_mode", "passthrough", "-frames:v", str(len(points)),
-                              "-pix_fmt", "rgb24", "-f", "rawvideo"])
-    need(len(raw) == len(points)*w*h*3, "缺少首镜或主图复验帧")
+    # Both engines show one unchanged cover at 0..3 and 97..194. Exclude the
+    # moving shutters, nine-shot montage and intentional film burn from this check.
+    points = [*range(4), *range(97, 195)]
+    portrait = style == "07"
+    w, h = (360, 640) if portrait else (640, 360)
+    canvas = (1080, 1920) if portrait else (1280, 720)
+    scale = f"scale={w}:{h}:flags=area"
+    size = w * h * 3 // 2
     with Image.open(original) as img:
-        ref = ImageOps.exif_transpose(img).convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    diff = np.abs(np.frombuffer(raw, np.uint8).reshape(len(points), h, w, 3).astype(float)
-                  - np.asarray(ref))
-    for frame, delta in zip(points, diff):
-        regions = (delta, delta[:h//12], delta[-h//12:], delta[:, :w//12], delta[:, -w//12:])
-        need(delta.mean() < 10 and max(r.mean() for r in regions) < 18,
-             f"第 {frame} 帧主图或边界变化，请复核裁切、叠字和来源")
+        rgb = ImageOps.exif_transpose(img).convert("RGB")
+        artwork = rgb.resize(canvas, Image.Resampling.BICUBIC if portrait else Image.Resampling.LANCZOS)
+    # Match the actual 4:2:0 colorspace before downsampling. The comparison is
+    # against the bound image, never the potentially modified movie's first frame.
+    ref = subprocess.run(
+        ["ffmpeg", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "rgb24",
+         "-s", f"{canvas[0]}x{canvas[1]}", "-i", "-", "-vf", "format=yuv420p," + scale,
+         "-frames:v", "1", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"],
+        input=artwork.tobytes(), capture_output=True, check=True,
+    ).stdout
+    need(len(ref) == size, "主图参考像素不足")
+    expected = np.frombuffer(ref, np.uint8).astype(np.int16)
+    cmd = [
+        "ffmpeg", "-v", "error", "-nostdin", "-xerror", "-i", path, "-an",
+        "-vf", "select='between(n,0,3)+between(n,97,194)'," + scale,
+        "-fps_mode", "passthrough", "-frames:v", str(len(points)),
+        "-pix_fmt", "yuv420p", "-f", "rawvideo", "-",
+    ]
+    # A small missing word can leave whole-frame error below one. Check
+    # non-overlapping local blocks on each plane as well as the overall image.
+    def check_plane(plane, width, threshold, frame):
+        blocks = plane.reshape(-1, 4, width // 4, 4)
+        peak = blocks.sum(axis=(1, 3), dtype=np.int32).max()
+        need(plane.mean() < 10 and peak < threshold * 16,
+             f"第 {frame} 帧主图局部或边界变化，请复核裁切、题字和来源")
+
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        for frame in points:
+            data = proc.stdout.read(size)
+            need(len(data) == size, f"缺少第 {frame} 帧主图")
+            delta = np.abs(np.frombuffer(data, np.uint8) - expected)
+            check_plane(delta[:w*h], w, 22, frame)
+            check_plane(delta[w*h:w*h*5//4], w//2, 26, frame)
+            check_plane(delta[w*h*5//4:], w//2, 26, frame)
+        need(proc.wait() == 0, "主图视频无法完整解码")
     return points
 
 

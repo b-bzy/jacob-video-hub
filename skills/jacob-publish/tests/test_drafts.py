@@ -63,6 +63,11 @@ class DraftTests(unittest.TestCase):
         real = subprocess.run
 
         def local_probe(args, **kwargs):
+            if args[0] == "node":
+                self.assertEqual(Path(args[1]).name, "intake_rules.mjs")
+                self.assertIn(args[2], {"douyin", "bilibili", "wechat_channels", "youtube"})
+                self.assertEqual(set(kwargs["env"]), {"PATH", "LANG"})
+                return real(args, **kwargs)
             self.assertEqual(args[0], "ffprobe")
             self.assertIn("-protocol_whitelist", args)
             self.assertEqual(args[args.index("-protocol_whitelist")+1], "file")
@@ -82,6 +87,22 @@ class DraftTests(unittest.TestCase):
         self.assertNotIn("另写 X", json.dumps(result, ensure_ascii=False))
         self.assertFalse(result["uploaded"] or result["published"] or drafts.STATE.exists())
         self.assertEqual(before, snapshot())
+
+    def test_intake_reuses_adapter_rules_without_spooling(self):
+        path = self.pack / "平台文案.json"
+        self.addCleanup(path.write_bytes, path.read_bytes())
+        for platform, bad, expected in (
+            ("YouTube", {"audience":"not_made_for_kids","visibility":"privte"}, "visibility"),
+            ("视频号", {"tags":[]}, "tags"),
+            ("YouTube", {"audience":"not_made_for_kids","body":"https://example.com"}, "links"),
+        ):
+            with self.subTest(platform=platform, key=expected):
+                pr.write(path, pr.json_text({platform:bad}))
+                with patch.object(pr, "write", side_effect=AssertionError):
+                    r = intake_check.check(self.work, [platform])
+                self.assertEqual(r["status"],"BLOCKED")
+                self.assertIn(expected,r["platforms"][platform]["reason"].lower())
+                self.assertFalse(drafts.STATE.exists())
 
     def test_intake_template_blocked_before_state_or_platform(self):
         example = Path(__file__).resolve().parents[1] / "references/平台文案.示例.json"

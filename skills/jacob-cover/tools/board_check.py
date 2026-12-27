@@ -30,6 +30,57 @@ def overlap(a, b, tol=2):
             a["y"] < b["y"] + b["h"] - tol and b["y"] < a["y"] + a["h"] - tol)
 
 
+def validate_diagram(board):
+    """Reject incomplete diagrams before rendering can supply example labels or drop nodes."""
+    def need(condition, why):
+        if not condition:
+            raise ValueError("关系图 " + why)
+
+    def text(label):
+        return isinstance(label, str) and bool(label.strip()) and label.isprintable()
+
+    def items(seq, least, most):
+        return isinstance(seq, list) and least <= len(seq) <= most
+
+    def label(obj, *, end=False):
+        allowed = {"label", "note", "end"} if end else {"label", "note"}
+        return (isinstance(obj, dict) and "label" in obj and set(obj) <= allowed
+                and all(text(x) for x in obj.values()))
+
+    shape = board.get("shape")
+    c = board.get("content")
+    fields = {"loopline": {"nodes", "loop"}, "funnel": {"top", "bands", "leak", "side"},
+              "balance": {"left", "right"}, "split": {"root", "lanes"}, "arrows3": {"root", "lanes"}}
+    need(isinstance(shape, str) and shape in fields, "请选择已支持的形态")
+    need(set(board) <= {"type", "header", "content", "shape", "chrome"} and text(board.get("header")),
+         "请提供窗口标题，禁止外部图片或无关字段覆盖图示")
+    need(isinstance(c, dict) and set(c) <= fields[shape] | {"footer"}, "内容字段与形态不符")
+    need("footer" not in c or text(c["footer"]), "底部说明不能为空")
+    if shape == "loopline":
+        nodes = c.get("nodes")
+        need(items(nodes, 2, 6) and all(text(x) for x in nodes), "串行流程需 2 到 6 个非空文字节点")
+        if "loop" in c:
+            loop = c["loop"]
+            need(isinstance(loop, dict) and set(loop) <= {"from", "to", "label"}
+                 and len(nodes) >= 5 and ("label" not in loop or text(loop["label"])), "回环字段或节点数无效")
+            a, b = loop.get("from"), loop.get("to")
+            need(type(a) is int and type(b) is int and 0 <= b < a < len(nodes), "回环索引须从后向前")
+    elif shape in ("split", "arrows3"):
+        count = 2 if shape == "split" else 3
+        lanes = c.get("lanes")
+        need(text(c.get("root")) and items(lanes, count, count)
+             and all(label(lane, end=shape == "split") for lane in lanes),
+             f"需要起点及 {count} 个有标签的分支")
+    elif shape == "balance":
+        need(label(c.get("left")) and label(c.get("right")), "天平两侧均需要标签")
+    else:
+        need(items(c.get("top"), 2, 2) and items(c.get("bands"), 1, 3)
+             and all(text(x) for x in c["top"] + c["bands"]), "漏斗需两个入口和一至三层文字")
+        need("leak" not in c or label(c["leak"]), "出口需要标签")
+        need("side" not in c or (items(c["side"], 1, 2) and all(label(x) for x in c["side"])),
+             "侧支需要一至两个标签")
+
+
 def check_aspect(cfg, aspect, verbose=False):
     board = cfg["board"]
     bw, bh = layout.board_size(aspect)
@@ -40,13 +91,11 @@ def check_aspect(cfg, aspect, verbose=False):
             problems.append("窗口栏标题为空")
         return problems, warns, {}
 
-    shape = board.get("shape", "funnel")
-    if shape == "custom":
-        img = Path(board["content"]["image"])
-        if not img.exists():
-            problems.append(f"custom 图不存在：{img}")
-        return problems, warns, {"nodes": "n/a"}
-
+    try:
+        validate_diagram(board)
+    except ValueError as exc:
+        return [str(exc)], [], {"nodes": 0}
+    shape = board["shape"]
     _, meta = diagram.generate(shape, board.get("content", {}), bw, bh,
                                layout.directory(cfg.get("style", "studio")) / "font.ttf",
                                layout.THEME, return_meta=True,

@@ -56,6 +56,27 @@ class Operations(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "先后顺序"):
                 protect(ops, LIMITS, clock)
 
+    def test_total_duration_rejects_accumulated_rounding_and_false_speed(self):
+        action = [dict(id="result", kind="result", **{"in": 0, "out": 1})]
+
+        def split(lengths, declared=1):
+            edits, cursor, n = [], 0, len(lengths)
+            for i, length in enumerate(lengths):
+                edits.append(edit(i/n, (i+1)/n, cursor, cursor + length, declared))
+                cursor += length
+            return dict(fps=24, frames=cursor, edits=edits)
+
+        # Alternating round-up and round-down preserve the complete duration.
+        ok = protect(action, LIMITS, split([2, 3, 2, 3, 2] * 2))[0]
+        self.assertEqual((ok["effective_frames"], ok["effective_rate"]), (24, 1))
+        for lengths in ([2]*10, [2]*8, [2, 3, 2, 3, 2, 2, 3, 2, 2, 2]):
+            with self.assertRaisesRegex(ValueError, "实际速度"):
+                protect(action, LIMITS, split(lengths))
+        with self.assertRaisesRegex(ValueError, "总帧长"):
+            protect(action, {"result": 2}, split([2]*8))
+        allowed = protect(action, {"result": 1.5}, split([2]*8, declared=1.5))[0]
+        self.assertEqual(allowed["effective_rate"], 1.5)
+
     def test_bad_masks(self):
         for invalid in (dict(frames=[0, 31]), dict(box=[310, 0, 20, 10]),
                         dict(box=[0, 0, 320, 120]), dict(reason="")):
@@ -83,6 +104,31 @@ class ScreenProject(Fixture):
             save(path, clock | {"edits": [clock["edits"][0] | change]})
             for args in (("screen-check",), ("screen-check", "--filter"), ("check", "roughcut")):
                 self.assertIn(reason, self.cli(*args, code=2))
+
+    def test_actual_movie_and_cut_clock_do_not_get_per_cut_tolerance(self):
+        # A silent action occupying 24 source frames is squeezed into 16 body frames.
+        source = self.root.parent / "silent.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                        "testsrc2=s=160x90:r=24:d=1", "-f", "lavfi", "-i", "anullsrc=d=1",
+                        "-c:v", "libx264", "-c:a", "aac", source], check=True)
+        self.root = self.root.parent / "24fps"
+        self.cli("init", "--source", source, "--fps", "24", "--visual-mode", "screen_plus",
+                 "--canvas", "vertical", "--profile", "preview")
+        movie = self.root / "底片.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-vf", "setpts=2*PTS/3,fps=24",
+                        "-af", "atempo=1.5", "-frames:v", "16", "-c:v", "libx264",
+                        "-c:a", "aac", movie], check=True)
+        spec = dict(schema=1, operations=[{"id": "result", "kind": "result", "in": 0, "out": 1}],
+                    limits={"result": 1})
+        save(self.root / POLICY, spec)
+        edits = [edit(i/8, (i+1)/8, 2*i, 2*i+2) | {"source": source.name} for i in range(8)]
+        clock = dict(fps=24, frames=16, words=[], chapters=[], edits=edits)
+        path = self.root / "正文.json"
+        save(path, clock)
+        for args in (("screen-check",), ("check", "roughcut")):
+            self.assertIn("实际速度", self.cli(*args, code=2))
+        save(path, clock | {"frames": 24, "edits": [edit(0, 1, 0, 24) | {"source": source.name}]})
+        self.assertIn("底片.mp4", self.cli("screen-check", code=2))
 
     def test_policy_is_part_of_the_roughcut_snapshot(self):
         self.finish("roughcut")

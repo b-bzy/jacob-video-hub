@@ -49,7 +49,19 @@ python3 tools/cover_workshop.py preflight --video "$VIDEO" --style local-a --tit
 {"board":{"type":"list","header":"制作要点","rows":[["01","选段","留下关键操作"],["02","复看","检查衔接"]]}}
 ~~~
 
-也可使用 `type=diagram`，另给 `shape` 与 `content`，支持 funnel、split、balance、arrows3 和 loopline。图标推荐只用于清单。出现同名候选须由作者确认具体文件，不自动取第一项。调色命令需用户允许生成衍生版，仅在新目录调整背景上部。它尝试让顶部 46% 区域按采样计算的大字明暗对比达到指定值，仍须目检实际字形、遮挡和缩略图。
+关系图也可以从分析文件生成。只使用真实的本期文字，禁止用空节点、空标签或默认示例填充。以下是一个合成示例。
+
+~~~json
+{"board":{"type":"diagram","header":"流程示意","shape":"loopline","content":{"nodes":["输入","操作","结果"]}}}
+~~~
+
+- loopline 的 nodes 是 2 至 6 个非空文本。有 5 至 6 个节点时可提供 loop，from、to 从零开始且前者大于后者。
+- split 和 arrows3 需填写 root，lanes 分别为 2 个和 3 个含 label 的对象。
+- balance 的 left、right 各给一个含 label 的对象。
+- funnel 的 top 为两个入口文字，bands 为一至三层文字。可另给一个带 label 的 leak 和一到两个带 label 的 side 项。
+- 所有图型可有一行 footer。制作前和复验时会拒绝多余字段、空关系、节点截断和内容板换图。
+
+图标推荐只用于清单。出现同名候选须由作者确认具体文件，不自动取第一项。调色命令需用户允许生成衍生版，仅在新目录调整背景上部。它尝试让顶部 46% 区域按采样计算的大字明暗对比达到指定值，仍须目检实际字形、遮挡和缩略图。
 
 ~~~sh
 python3 tools/cover_workshop.py titles --topic 一起做
@@ -67,7 +79,7 @@ python3 tools/cover_workshop.py evidence --video "$VIDEO" --output "$WORK/取帧
 python3 tools/cover_workshop.py evidence --video "$VIDEO" --at 0.4 --rect 12 16 160 80 --output "$WORK/选区"
 ~~~
 
-自动模式按时长抽样，比较边缘、亮度和对比度，需人工判断是否贴题。手动参数依次是秒数、左上角横纵坐标、宽和高（像素）。核对生成的 `crop.png` 和 `evidence.json` 中的原片摘要、请求时间、裁区与图片摘要。需使用选区时，分析文件改为 `{"board":{"type":"evidence","header":"原片节选"}}`，在 compare 或 prepare 中附加 `--evidence "$WORK/选区"`，作者确认裁区后再给正式 prepare 加 `--confirm-crop`。正式证据板要求单张原片裁区图、对应摘要和明确确认，缺少任一项均退回。历史工程按原版本锁续剪。
+自动模式按时长抽样，比较边缘、亮度和对比度，需人工判断是否贴题。手动参数依次是秒数、左上角横纵坐标、宽和高（像素）。核对生成的 `crop.png` 和 `evidence.json` 中的原片摘要、请求时间、裁区与图片摘要。需使用选区时，分析文件改为 `{"board":{"type":"evidence","header":"原片节选"}}`，在 compare 或 prepare 中附加 `--evidence "$WORK/选区"`，作者确认裁区后再给正式 prepare 加 `--confirm-crop`。正式证据板要求本次生成的 crop.png、同目录的 evidence.json 和明确确认。两份文件须成对保留，不能删去 PNG 里的选区记录或单独更改取帧秒数、坐标及尺寸。制作和复验时重新解码同一原片，并按记录重新裁切、逐像素比对。作者更改时间或范围请另建目录重新取帧确认。历史工程按原版本锁续剪。
 
 ### 确认后渲染
 

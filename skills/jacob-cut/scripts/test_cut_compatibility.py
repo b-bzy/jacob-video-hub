@@ -1,6 +1,8 @@
 """Isolated tests of advisory quality, project lock, recovery and partner handoff."""
 from pathlib import Path
 from types import SimpleNamespace
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -41,7 +43,8 @@ class ContentWindow(unittest.TestCase):
 
     def test_screen_and_editable(self):
         slot = dict(w=800, h=1000)
-        self.assertEqual(self.advise(slot)["screen"]["action"], "inspect")
+        self.assertEqual(self.advise(slot)["unknown"]["action"], "inspect")
+        self.assertEqual(self.advise(dict(slot, kind="screen"))["screen"]["action"], "inspect")
         for kind in ("title", "text", "line_art", "progress"):
             self.assertEqual(self.advise(dict(slot, type=kind))["editable"]["action"], "native")
         image = dict(slot, source=[300, 400], kind="screenshot")
@@ -56,6 +59,39 @@ class ContentWindow(unittest.TestCase):
         self.assertEqual(result["presenter"]["action"], "keep")
         with self.assertRaisesRegex(ValueError, "裁区"):
             list(regions("vertical", dict(aroll=dict(slot, crop_src=[0, 0, -2, 40]))))
+
+    def test_crop_bounds_and_unverified_size(self):
+        image = dict(kind="image", source=[100, 100], w=100, h=100)
+        for crop in ([90, 90, 200, 200], [101, 0, 100, 100], [0, 99, 2, 2],
+                     dict(x=90, y=90, w=200, h=200)):
+            with self.subTest(crop=crop), self.assertRaisesRegex(ValueError, "裁区超出"):
+                self.advise(dict(image, crop_src=crop))
+        exact = dict(image, crop_src=[0, 0, 100, 100])
+        self.assertEqual(self.advise(exact)["evidence"]["action"], "keep")
+        self.assertEqual(self.advise(dict(image, crop_src=[20, 20, 80, 80]))["evidence"]["action"], "plan")
+        self.assertEqual(self.advise(dict(exact, source=None))["evidence"]["action"], "inspect")
+
+    def test_semantic_geometry_requires_evidence_for_content_type(self):
+        layout = Path(__file__).resolve().parents[2] / "jacob-layout"
+        data = subprocess.check_output([
+            sys.executable, "-B", layout / "scripts/semantic_layout.py",
+            layout / "examples/semantic/demo.json", "--canvas", "vertical", "--profile", "master"
+        ])
+        path = self.root / "vertical/版式.json"
+        path.write_bytes(data)
+        result = route(self.flow, self.state)
+        unknown = [r for r in result["items"] if r["kind"] == "unknown"]
+        self.assertEqual(len(unknown), sum(bool(s.get("content")) for s in load(path)["vertical"]["scenes"]))
+        self.assertGreaterEqual(len(unknown), 3)
+        self.assertTrue(all(r["action"] == "inspect" and "类型待核" in r["reason"] for r in unknown))
+        shots = [dict(id=row["id"], pick=kind)
+                 for row, kind in zip(unknown, ["line_art", "evidence", "hold"])]
+        save(self.root / "分镜.json", shots)
+        self.state["stages"]["storyboard"] = {"status": "passed"}
+        rows = route(self.flow, self.state)["items"]
+        kinds = {r["id"]: r["kind"] for r in rows if r["kind"] != "presenter"}
+        self.assertEqual([kinds[s["id"]] for s in shots], ["editable", "evidence", "unknown"])
+        self.assertEqual(path.read_bytes(), data)
 
     def test_manual_evidence_uses_layout_and_cannot_change_frame_range(self):
         note = dict(view="vertical", id="scene", observation="clear", kind="evidence")
