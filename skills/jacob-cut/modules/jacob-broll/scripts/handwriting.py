@@ -40,25 +40,32 @@ def find_fonts(folder):
         path = workspace / FONT_ROOT
         if path.is_dir():
             return path
-    raise ValueError("请用 --fonts 指定含 Xiaolai 和 Excalifont 的字体目录")
+    # Cover and Cut share the same OFL-licensed font in portable Hub builds.
+    fallback = Path(__file__).resolve().parents[4] / "jacob-cover/styles/studio/font.ttf"
+    if fallback.is_file():
+        return fallback
+    raise ValueError("请用 --fonts 指定字体文件或含 Xiaolai 和 Excalifont 的字体目录")
 
 
 def fonts_for(text, root):
     # Use the locally installed WOFF2 shards in Excalidraw's fallback order.
     missing = set(title.characters(text))
     found = {}
-    for family in ("Excalifont", "Xiaolai"):
-        for path in sorted((root / family).glob("*.woff2")):
-            if not missing:
-                return found
-            face = ImageFont.truetype(str(path), 40)
-            tofu = bytes(face.getmask(chr(0x10FFFF)))
-            for char in sorted(missing):
-                if char.isspace() or (
-                    bytes(face.getmask(char)) != tofu and face.getmask(char).getbbox()
-                ):
-                    found[char] = path
-                    missing.remove(char)
+    paths = [root] if root.is_file() else (
+        path for family in ("Excalifont", "Xiaolai")
+        for path in sorted((root / family).glob("*.woff2"))
+    )
+    for path in paths:
+        if not missing:
+            return found
+        face = ImageFont.truetype(str(path), 40)
+        tofu = bytes(face.getmask(chr(0x10FFFF)))
+        for char in sorted(missing):
+            if char.isspace() or (
+                bytes(face.getmask(char)) != tofu and face.getmask(char).getbbox()
+            ):
+                found[char] = path
+                missing.remove(char)
     if missing:
         raise ValueError("手写字体缺字 " + "".join(sorted(missing)))
     return found

@@ -38,8 +38,12 @@ class HandwritingTest(unittest.TestCase):
         spec = self.example.copy()
         spec.pop("key_db")
         card = hw.Card(spec, fonts)
-        self.assertEqual(card.fonts["我"].parent.name, "Xiaolai")
-        self.assertEqual(card.fonts["A"].parent.name, "Excalifont")
+        if fonts.is_file():
+            self.assertEqual(fonts.name, "font.ttf")
+            self.assertEqual(set(card.fonts.values()), {fonts})
+        else:
+            self.assertEqual(card.fonts["我"].parent.name, "Xiaolai")
+            self.assertEqual(card.fonts["A"].parent.name, "Excalifont")
         self.assertEqual(
             "".join(e["char"] for e in card.events), "我的头像挡住了我的脸"
         )
@@ -83,10 +87,7 @@ class HandwritingTest(unittest.TestCase):
     def test_wave_timing_marker_and_fallback(self):
         self.assertGreater(hw.deflection(1, 30, 0), hw.deflection(1, 30, 5))
         self.assertEqual(hw.deflection(6, 30, 0), 0)
-        try:
-            fonts = hw.find_fonts(None)
-        except ValueError:
-            self.skipTest("需要本机 Excalidraw 字体")
+        fonts = hw.find_fonts(None)
         spec = self.example | {
             "style": "wave",
             "mark": "挡住",
