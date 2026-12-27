@@ -2,11 +2,12 @@
   "algorithm": "sha256",
   "files": {
     ".gitignore": "6b282a7d7513a77de3ffdd653cdbc65369eb9f9328d41ce73546f064155309ee",
+    "CHANGELOG.md": "86b401a36cb8b8b389682012037977c48323d0f25d9e9e81e6ce3c95560d915d",
     "LICENSE": "774f86e54a5b84ff18a13b845d54488299c007f3d29bb952a3ed2f42c15fe10c",
-    "README.md": "ef63cd3f2984d5c197827161eb2b578fbbf17e3b8d7eaaddf106fdf6ef8296a5",
+    "README.md": "d38c1d23a7cbc78fb1b7da3668c6907601927909eeceaf160764eef3463812c9",
     "SKILL.md": "23cc70b018ce096e05e480f1547a4e2e0c4285c319e78418512d18bd3e0e88ab",
     "THIRD_PARTY_NOTICES.md": "4d637279ff1f1e2a1749771e9b71bb55e975e5988f85c18e56621f9c534d1c73",
-    "VERSION": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67",
+    "VERSION": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9",
     "config.example.json": "1b483785894a97fae54b4586989c7c39f0bebf932c3038bd9c14e37f31f22d78",
     "requirements.txt": "b6598b5a0a361831cf4f65a82f21781cea1c870c7d1bab4dbeec58977fa42cc8",
     "scripts/demo.py": "4d8bdbc11852f9ac116ca44a9ff9f76876de5fc896ca41735a2a8441c66044f6",
@@ -575,5 +576,5 @@
     "tests/test_hub.py": "17ff39e85c5144e91bef4d81af71ff61be59e32332d4d263f340db7899abedc4",
     "tests/test_install.py": "cdb7703903de9ee2c0c426e7eb6226115f83a549d2cd651c40e864bf5960f6d8"
   },
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

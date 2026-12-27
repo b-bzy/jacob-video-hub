@@ -4,7 +4,7 @@
 
 > **开源 · MIT**　[许可全文](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)。可用于个人和商业项目。已有独立许可的组件依各自条款使用。
 
-[下载首版源码 ZIP](https://github.com/b-bzy/jacob-video-hub/archive/refs/tags/v0.1.0.zip) · [稳定版本与变更记录](https://github.com/b-bzy/jacob-video-hub/releases) · [使用前准备](#开始前准备什么)
+[下载 v0.2.0 完整包](https://github.com/b-bzy/jacob-video-hub/releases/download/v0.2.0/jacob-video-hub-0.2.0.zip) · [稳定版本与变更记录](https://github.com/b-bzy/jacob-video-hub/releases) · [使用前准备](#开始前准备什么)
 
 ## 先选你要做的事
 
