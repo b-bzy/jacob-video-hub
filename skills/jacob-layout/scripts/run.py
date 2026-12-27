@@ -49,8 +49,8 @@ def prepare(request, root=None):
         presenter = s["presenter"]
         if s["mode"] in ("P4", "P5"):
             need(
-                not s["show_nav"] and presenter is None,
-                "精看或章节镜头须撤人并隐藏导航 " + s["id"],
+                presenter is None,
+                "精看或章节镜头须撤去讲者窗口 " + s["id"],
             )
         else:
             need(
@@ -126,7 +126,8 @@ def commands(cmds):
 
 def extra(a):
     doc = read(a.input)
-    opts = read(a.style)["layouts"][a.view]
+    style = read(a.style)
+    opts = layout.with_progress(style["layouts"][a.view], style.get("progress",{}))
     req = project(
         doc,
         doc["scenes"],

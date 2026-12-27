@@ -10,19 +10,25 @@
     "replay",
     "select",
     "activate",
-    "handwriting"
+    "handwriting",
+    "handwriting-all"
   ],
   "dependencies": [
     "Python >=3.11",
     "Pillow >=10",
     "FFmpeg with qtrle and libx264",
-    "Chinese font"
+    "Chinese font",
+    "NumPy for full-video rendering",
+    "Bundled OFL typeface or local Excalifont and Xiaolai",
+    "ffprobe"
   ],
   "entry": "scripts/run.py",
   "writes": [
     "runs",
     "objects",
-    "current.json"
+    "current.json",
+    "versioned title layers",
+    "verified local video copies"
   ],
-  "scope": "title-pencil-preview"
+  "scope": "title-pencil-preview-and-full-timeline-handwriting"
 }

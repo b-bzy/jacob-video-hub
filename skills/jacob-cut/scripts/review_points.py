@@ -1,14 +1,17 @@
 """Derive the minimum evidence locations from a verified body, tasks and selected shots.
 
-All frames are zero-based body frames. This file never changes a project or records approval.
+Checks use zero-based body frames. Optional playback hints include per-view cover offsets.
+This file never changes a project or records approval.
 """
 
 import argparse
 import json
+import sys
 from fractions import Fraction
 from pathlib import Path
 
 from check_plan import ERRORS, require, verify
+from workflow_dependencies import fingerprint
 from workflow_project import load
 
 RELATION = {"mechanism", "cause", "comparison", "structure"}
@@ -34,7 +37,113 @@ def applicable(checks, points):
     return required
 
 
-def schedule(clock, brief, plan, table=None):
+def _title_plan():
+    # Use the B-roll scanner from this engine, never a tool from the project being reviewed.
+    scripts = Path(__file__).resolve().parents[1] / "modules/jacob-broll/scripts"
+    sys.path.insert(0, str(scripts))
+    try:
+        import title_plan
+
+        require(
+            Path(title_plan.__file__).resolve().parent == scripts, "手写模块版本不符"
+        )
+        return title_plan
+    finally:
+        sys.path.pop(0)
+
+
+def _scheduled(root, clock, brief, plan, table, offsets):
+    result = _title_plan().scan(root)
+    require(
+        Fraction(str(result["fps"])) == Fraction(str(clock["fps"]))
+        and result["frames"] == clock["frames"],
+        "字效清单与正文时钟不同",
+    )
+    # Keep legacy short titles in the original shot checklist. No invented
+    # keystrokes for unresolved or conflicting title windows.
+    unresolved = {row["id"] for row in result["pending"]}
+    cards = [row for row in result["cards"] if row["id"] not in unresolved]
+    points = schedule(clock, brief, plan, table, cards=cards, cover_offsets=offsets)
+    if unresolved:
+        points["title_pending"] = result["pending"]
+    return points
+
+
+def _attach_titles(points, cards, segments, at, n, rate, offsets):
+    """Keep one event per title even if the text persists over a shot boundary."""
+    if not cards:
+        return
+    renderer = _title_plan()
+    spans = [(task["id"], *map(at, task["span"])) for task in segments]
+    titles = {}
+    needed = set(points["required"]["title"])
+    for card in cards:
+        key = card["id"]
+        require(
+            isinstance(key, str) and key and key not in titles, "手写标题编号缺失或重复"
+        )
+        start, length = card["start"], card["frames"]
+        require(
+            type(start) is int
+            and type(length) is int
+            and 0 <= start < start + length <= n,
+            key + " 手写标题超出正文",
+        )
+        stop = start + length
+        timing = renderer.schedule(card, rate)
+        keys, underline = timing["char_frames"], timing["underline"]
+        onsets = [start + t for t in keys]
+        first, last = onsets[0], onsets[-1]
+        mark, done = start + underline[0], start + underline[1]
+        require(start <= first <= last < mark < done <= stop, key + " 落字或划线帧无效")
+        samples = {
+            start - 1,
+            start,
+            first,
+            last,
+            mark - 1,
+            mark,
+            done - 1,
+            stop - 1,
+            stop,
+        }
+        # A title can start before the inset, or remain on screen into the next task.
+        owners = []
+        for sid, a, b in spans:
+            if a < stop and start < b:
+                owners.append(sid)
+                needed.add(sid)
+                samples.update((max(a, start), min(b, stop) - 1))
+        require(owners, key + " 手写标题没有对应的正文任务")
+        samples = sorted(f for f in samples if 0 <= f < n)
+        for sid, a, b in spans:
+            if samples[0] < b and a <= samples[-1]:
+                shot = points["shots"][sid]
+                shot["frames"] = sorted(
+                    set(shot["frames"]).union(f for f in samples if a <= f < b)
+                )
+        titles[key] = dict(
+            lines=card["lines"],
+            span=[start, stop],
+            shots=owners,
+            fingerprint=fingerprint(card),
+            key_frames=onsets,
+            first_key=first,
+            last_key=last,
+            underline=[mark, done],
+            frames=samples,
+        )
+        if offsets:
+            titles[key]["playback_frames"] = {
+                view: [f + shift for f in samples] for view, shift in offsets.items()
+            }
+    points["required"]["title"] = [sid for sid, _, _ in spans if sid in needed]
+    points["handwriting"] = titles
+    if offsets:
+        points["cover_offsets"] = offsets
+
+
+def schedule(clock, brief, plan, table=None, *, cards=None, cover_offsets=None):
     rate = Fraction(str(clock["fps"]))
     n = clock["frames"]
     require(rate > 0 and type(n) is int and n > 0, "无效正文时钟")
@@ -42,6 +151,13 @@ def schedule(clock, brief, plan, table=None):
     def at(t):
         return round(rate * Fraction(str(t)))
 
+    for view, offset in (cover_offsets or {}).items():
+        require(
+            view in ("horizontal", "vertical", "xiaohongshu")
+            and type(offset) is int
+            and offset in (0, 1),
+            "画幅或封面帧偏移无效",
+        )
     segments = brief["segments"]
     require(segments and len(segments) == len(plan), "任务与分镜不一致")
     selected = [row["id"] for row in plan if row["pick"] != "hold"]
@@ -115,19 +231,27 @@ def schedule(clock, brief, plan, table=None):
         "剪口位置重复或越界",
     )
     captions = sorted({0, n // 2, n - 1, *(f for t in cuts for f in (t - 1, t))})
-    return {
+    result = {
         "basis": "actual" if table is not None else "plan",
         "cuts": cuts,
         "captions": captions,
         "shots": shots,
         "required": special,
     }
+    if cards is None:
+        cards = [
+            dict(row["text_card"], id=row["id"])
+            for row in plan
+            if "text_card" in row and row["text_card"] is not False
+        ]
+    _attach_titles(result, cards, segments, at, n, rate, cover_offsets)
+    return result
 
 
-def project_schedule(root, clock, brief, plan, table=None):
+def project_schedule(root, clock, brief, plan, table=None, *, cover_offsets=None):
     from source_pauses import project
 
-    points = schedule(clock, brief, plan, table)
+    points = _scheduled(root, clock, brief, plan, table, cover_offsets)
     points["source_pauses"] = project(root, clock)
     return points
 
@@ -193,7 +317,7 @@ def validate_points(data, points, evidence):
         require(samples[key] == high, "字幕最大误差与问题帧实测不一致")
 
 
-def inspect(root):
+def inspect(root, *, cover_offsets=None):
     from project_review import checklist, digest
 
     brief, plan, version, _ = verify(root / "任务.json", root / "分镜.json")
@@ -201,9 +325,9 @@ def inspect(root):
     clock = load(root / "正文.json")
     # A standalone storyboard has no source/audio ownership. A locked project must re-scan.
     required = (
-        project_schedule(root, clock, brief, plan)
+        project_schedule(root, clock, brief, plan, cover_offsets=cover_offsets)
         if (root / "project.json").exists() or (root / "versions.lock").exists()
-        else schedule(clock, brief, plan)
+        else _scheduled(root, clock, brief, plan, None, cover_offsets)
     )
     items = checklist()
     return {
@@ -225,10 +349,25 @@ def inspect(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
+    parser.add_argument(
+        "--cover-offset",
+        action="append",
+        default=[],
+        metavar="VIEW=0|1",
+        help="仅用于播放器定位，可逐画幅指定，例如 vertical=1",
+    )
     try:
+        args = parser.parse_args()
+        offsets = {}
+        for value in args.cover_offset:
+            view, _, raw = value.partition("=")
+            require(
+                view not in offsets and raw in ("0", "1"), "画幅重复或封面帧偏移无效"
+            )
+            offsets[view] = int(raw)
         print(
             json.dumps(
-                inspect(parser.parse_args().project.resolve()),
+                inspect(args.project.resolve(), cover_offsets=offsets),
                 ensure_ascii=False,
                 indent=2,
             )

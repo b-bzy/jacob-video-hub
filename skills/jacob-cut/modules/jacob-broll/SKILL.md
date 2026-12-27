@@ -1,11 +1,17 @@
 ---
 name: jacob-broll
-description: 按原话触发帧和笔路制作单个逐字小标题与手绘 B-roll 小样，核对笔尖、键音和纸声，重放或对比不同版本。适用于独立试做及 Jacob-cut 的单镜交接。
+description: 独立制作全片文字 B-roll、手写白板、打字弹出与轻键声。自动盘点全片标题，按各画幅上轨并核实效果。支持单镜手绘图解、试样、重放和对比。
 ---
 
 独立启动时，从本文件所在目录运行 `python3 ../../../../scripts/hub.py check-update --quiet`，只提醒，不修改源码。总控已检查则跳过。子流程继承 `JACOB_HUB_UPDATE_CHECKED=1`，离线用 `JACOB_HUB_OFFLINE=1`。无网络时继续本地工作，旧工程保留版本锁。
 
-# 单镜图解
+# Jacob B-roll
+
+单独调用剪整条或要求“同类文字都加上”时，默认执行[全片手写字效](references/whole-titles.md)。先运行 `python3 -B scripts/run.py handwriting-all 工程目录 --scan-only`，对照口播和画面逐章补齐显示标题，再运行 `python3 -B scripts/run.py handwriting-all 工程目录 新目录`。检查所有画幅的字形、黄线和键声。已有字效清单时检查是否跨镜，避免重复出字、重复音轨。缺可编辑源时先从实际画面定位，禁止把零目标、样片或透明素材作为成片。用户只问是否已加时，先用 MP4 及其原项目的实测记录核实，不修改原片。
+
+普通对白、进度导航、图内标注和软件界面保留原样。正式剪辑要确保每个计划标题都进入实际视频，报告数量和时间。只点名某一镜、单个试样或笔路时，沿用以下单镜流程。
+
+## 单镜图解
 
 先看有无可说明问题的真实画面。操作和遮挡优先放大实录，在说到问题时只标关键位置。独立文字板默认执行[手写白板 · 轻键声](references/handwriting.md)。用 `scripts/run.py handwriting` 出逐字回弹、低音量键声和收笔黄线。机械波样片用 style=wave 与 mark 指定最后一行的重点，按口播实测设置 char_frames。普通字幕不使用弹跳、键声或划线。后续编号步骤适用于画笔和单镜图解。
 

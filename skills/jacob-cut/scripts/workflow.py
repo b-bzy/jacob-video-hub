@@ -24,6 +24,9 @@ def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path, help="本期剪辑工程目录")
     commands = parser.add_subparsers(dest="cmd", required=True)
+    # Use the same implementation in Cut and the separately callable B-roll module.
+    batch = commands.add_parser("handwriting-all", help="跨分镜扫描、批量渲染与合成手写字板")
+    batch.add_argument("options", nargs=argparse.REMAINDER)
     cover = commands.add_parser("pipeline-cover", help="按本期配置补齐四画幅封面，已有同版就校验")
     cover.add_argument("--workspace", type=Path, default=Path(os.getenv("JACOB_CONTENT_ROOT") or Path.cwd()).expanduser())
     cover.add_argument("--covers", type=Path, required=True)
@@ -150,7 +153,10 @@ def cli():
     handoff.add_argument(
         "--work", required=True, type=Path, help="Publish 的本期作品根目录"
     )
-    handoff.add_argument("--covers", type=Path, help="本期三张正式封面所在目录")
+    handoff.add_argument("--covers", type=Path, help="本期四张正式封面所在目录")
+    handoff.add_argument(
+        "--approved-vertical-sha256", help="独立 PNG 交接时提供已单独确认的本期 9:16 专图摘要"
+    )
     handoff.add_argument("--title", help="封面定稿标题原文，保留换行")
     status = commands.add_parser("status", help="复算依赖、变更和待办")
     status.add_argument("--json", action="store_true")
@@ -227,6 +233,12 @@ def scan_dialogue(flow, args):
 
 
 def main():
+    if len(sys.argv) >= 3 and sys.argv[2] == "handwriting-all":
+        # No project initialization or mutation, so locked legacy exports can also be inspected.
+        runner = Path(__file__).resolve().parents[1] / "modules/jacob-broll/scripts/run.py"
+        code = subprocess.run([sys.executable, "-B", runner, "handwriting-all",
+                               sys.argv[1], *sys.argv[3:]], check=False).returncode
+        raise SystemExit(code)
     args = cli()
     root = args.project.resolve()
     if args.cmd == "pipeline-cover":
@@ -287,7 +299,8 @@ def main():
         if args.cmd == "handoff":
             from delivery_handoff import plan
 
-            result = plan(flow, args.work, args.covers, args.title)
+            result = plan(flow, args.work, args.covers, args.title,
+                          approved_vertical_sha256=args.approved_vertical_sha256)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             if result["missing"]:
                 raise ValueError("完整制作材料未齐，补齐封面、标题和已复核母版后再交接")

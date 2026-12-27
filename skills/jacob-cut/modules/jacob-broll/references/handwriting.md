@@ -4,6 +4,8 @@
 
 若未指定字体，先找当前作品环境的 Excalifont 和 Xiaolai，缺少该目录时使用同版 Hub 的 `skills/jacob-cover/styles/studio/font.ttf`（OFL）。可用 `--fonts` 明确指定授权字体文件或字体目录。已有项目重放时请明确选用同版字体。
 
+完整剪辑和同类标题用[全片手写白板](whole-titles.md)自动扫描、排字、混音和检查。
+
 ## 单镜试样
 
 在 jacob-broll 根目录运行。用对应时段的干净口播控制键声。

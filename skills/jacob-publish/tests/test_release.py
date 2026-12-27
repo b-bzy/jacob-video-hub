@@ -184,9 +184,10 @@ class ReleaseTests(unittest.TestCase):
 
         covers = self.base / "03_封面文件"
         for cover_ratio, shape in (("4x3", (128, 96)), ("3x4", (96, 128)), ("16x9", (128, 72)), ("9x16", (90, 160))):
-            Image.new("RGB", shape, "coral").save(covers / f"正式封面_{cover_ratio}.png")
+            Image.new("RGB", shape, "blue" if cover_ratio=="9x16" else "coral").save(covers / f"正式封面_{cover_ratio}.png")
         args = [sys.executable, str(ROOT / "scripts/finalize_media.py"), str(self.work),
-                "--cover-title", "三个画幅", "--covers", str(covers)]
+                "--cover-title", "三个画幅", "--covers", str(covers),
+                "--approved-vertical-sha256", pr.sha256(covers / "正式封面_9x16.png")]
         inputs = {}
         for direction, shape in (("horizontal", "160x90"), ("vertical", "90x160"),
                                  ("xiaohongshu", "96x128")):
@@ -200,6 +201,10 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             publish.check_files([mistaken_file])
         command(*args)
+        saved = pr.finalization(self.work)["opening"]["vertical"]
+        self.assertEqual(saved["frame_source"],"正式封面_9x16.png")
+        self.assertTrue(saved["cover"].endswith("_3x4.png"))
+        self.assertEqual(saved["artwork_sha256"], pr.sha256(covers/"正式封面_9x16.png"))
         self.run_ok(self.work, "--manifest-only")
         manifest = json.loads((self.base / pr.PACK.with_name("上传清单.json")).read_text())
         self.assertEqual(len(manifest["files"]), 6)

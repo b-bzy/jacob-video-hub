@@ -10,6 +10,27 @@ python3 -m unittest discover -s tests
 
 输入文件与媒体路径按当前工作目录解释。输出目录必须另取新名。时间使用秒，正文帧从 0 开始，区间含首不含尾。shot 只需 shot、fps、start、frames、beats 和 reason。beats 的 frame 为镜内动作帧，spoken 为镜内原话帧，word 必须来自 cue。可接收带笔路的候选作为现有输入。
 
+## 标题交接
+
+propose 支持两种来源。原有 shot.title 和 shot.title_frames 按本镜首帧起算。手写板可以放在 shot.text_card 或请求顶层 text_card。两处都填时需一致。若旧标题和新板同时存在，原文与起止必须一致。不要把 question、cue、未选备选或普通字幕复制成标题。输入片段如下。
+
+~~~json
+{
+  "text_card": {
+    "start": 0,
+    "frames": 75,
+    "lines": ["从左", "到右"],
+    "line_starts": [5, 18],
+    "key_db": -8,
+    "boxes": {"horizontal": [120, 64, 500, 300]}
+  }
+}
+~~~
+
+start 为正文绝对帧，frames 为显示帧数。缺省时从镜头开始显示至镜头末尾。逐行或逐字时间相对文字板的入点。卡片应在本镜内，跨镜延续的标题放在独立的字效清单中。样式、尺寸与文字位置原样传递。标题太短、重叠或缺时间时查看待核原因，按口播调整，不截断原文。
+
+输出的 task 与 row 同时保留定稿文字字段和正文时钟依据。安装配套 B-roll 时，可在 B-roll 目录运行 `python3 -B scripts/run.py handwriting-all 提案目录/result.json --scan-only` 检查标题和键音时间。完整工程需对照全片的任务、已选分镜、字效清单和旧版静态标题。明确清单只替换完整覆盖的旧区间，其他原有区间保留。覆盖不完整时按 pending 中的未覆盖帧补齐或明确关闭。提案与扫描均不构成作者签收。
+
 ## 分镜核稿
 
 [原话与显示稿对照](references/quote.md)演示连续引文、重复触发词和一镜多句。缺原声词组可留下草案，补齐后才能核实。

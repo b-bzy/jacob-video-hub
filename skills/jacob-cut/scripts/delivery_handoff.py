@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import runpy
 import sys
 from pathlib import Path
@@ -19,7 +20,7 @@ PACKAGES = {
     },
     "publish": {
         "commit": "4248b0d07ac96cdfda985401d430267d8488fce9",
-        "content": "4f3496d8df3c9e01030d88745441cab770dbc739e4f3618ae2b9bf195a1ea694",
+        "content": "5e5890093cd65ac30f245656ee52af7341826730f44dbc113041f93fdd24d3d6",
         "entry": "scripts/jacob_publish.py",
         "files": ("SKILL.md", "scripts/*.py", "references/*.md"),
     },
@@ -57,14 +58,15 @@ def png(path, ratio, digest):
     w, h = map(int, ratio.split("x"))
     with Image.open(path) as image:
         require(
-            image.format == "PNG" and abs(image.width * h - image.height * w) <= max(w, h),
+            image.format == "PNG" and abs(image.width * h - image.height * w)
+            <= (0 if ratio == "9x16" else max(w, h)),
             "封面格式或比例有误 " + path.name,
         )
         image.verify()
     return {"path": str(path), "sha256": digest(path)}
 
 
-def plan(flow, work, covers=None, title=None):
+def plan(flow, work, covers=None, title=None, *, approved_vertical_sha256=None):
     tools = partners()
     owner = Path(tools["publish"]["directory"]) / "scripts"
     # Use Publish's own path, title and ratio rules. Do not import its command line.
@@ -95,12 +97,36 @@ def plan(flow, work, covers=None, title=None):
             todo.append("缺 " + name)
             continue
         artwork[ratio] = png(covers / name, ratio, flow.digest)
+    # A handoff pins the approved input. Only Publish can verify the future MP4.
+    vertical_sha = approved_vertical_sha256
+    if vertical_sha is not None:
+        require(isinstance(vertical_sha, str) and re.fullmatch(r"[0-9a-fA-F]{64}", vertical_sha),
+                "请提供已单独确认的 9:16 专图 SHA-256 摘要")
+        vertical_sha = vertical_sha.lower()
+    receipt = covers is not None and any(
+        (covers / name).exists() or (covers / name).is_symlink()
+        for name in ("config.json", "封面验收.json", "封面试排核对.json")
+    )
+    if "9x16" in artwork:
+        if receipt and source["status"] == "verified" and title and title.strip() and len(artwork) == 4:
+            from production_check import checked_artwork
+
+            _, _, expected = checked_artwork(
+                covers, flow.project["source_sha256"], "".join(title.splitlines()), True,
+            )
+            require(vertical_sha is None or vertical_sha == expected["9x16"],
+                    "9:16 专图的确认摘要与本期验收记录不一致")
+            vertical_sha = expected["9x16"]
+        if vertical_sha is None:
+            todo.append("9:16 首帧来源未核实，请补本期定稿图包或以 --approved-vertical-sha256 提供已确认摘要")
+        else:
+            require(artwork["9x16"]["sha256"] == vertical_sha, "9:16 专图与已确认摘要不一致")
     for view, (_, shape, ratio, _) in rules["VIDEO_FORMATS"].items():
         movie = flow.root / view / "审看.mp4"
         review = status["stages"].get("review:" + view, {}).get("status")
         record = {
             "video_ratio": list(shape), "first_frame_source": "9x16" if view == "vertical" else ratio,
-            "review": review or "absent",
+            "review": review or "absent", "platform_cover":ratio,
         }
         if review != "passed" or not movie.is_file() or not movie.resolve().is_relative_to(flow.root):
             todo.append("缺已复核母版 " + view)
@@ -116,8 +142,11 @@ def plan(flow, work, covers=None, title=None):
     }
     if not todo:
         # Only return arguments. Publish owns finalization and the user controls release.
-        cmd = [sys.executable, str(owner / "finalize_media.py"), str(work),
-               "--cover-title", title, "--covers", str(covers)]
+        cmd = [sys.executable, "-B", str(owner / "finalize_media.py"), str(work),
+               "--cover-title", title, "--covers", str(covers),
+               "--approved-vertical-sha256", vertical_sha]
+        if receipt:
+            cmd.append("--require-cover-receipt")
         for view, movie in media.items():
             cmd.extend(["--" + view, movie["path"]])
         result["local_plan"] = {

@@ -42,10 +42,50 @@
       "maximum": 1
     },
     "task": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "text_card": {
+          "type": "object",
+          "required": [
+            "lines",
+            "start",
+            "frames"
+          ],
+          "description": "原文保留，start/frames 已按正文时间轴补全，其他样式字段与输入一致。"
+        }
+      }
     },
     "row": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "text_card": {
+          "type": "object",
+          "required": [
+            "lines",
+            "start",
+            "frames"
+          ],
+          "description": "原文保留，start/frames 已按正文时间轴补全，其他样式字段与输入一致。"
+        }
+      }
     },
     "checks": {
       "type": "array",
@@ -55,6 +95,16 @@
       },
       "minItems": 0,
       "maxItems": 10000000
+    },
+    "fps": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[1-9]\\d*(?:/[1-9]\\d*|\\.\\d+)?"
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
     }
   },
   "additionalProperties": false

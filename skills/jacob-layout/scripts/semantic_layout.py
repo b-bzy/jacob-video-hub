@@ -18,7 +18,16 @@ def read(path):
 GEOMETRY = json.loads(read(ROOT / "presets/geometry.json"))
 WALLPAPERS = {p["id"]: p for p in json.loads(read(WALLS / "index.json"))}
 STYLES = ("freeform-canvas", "macos-desktop", "ios-mobile")
-DEFAULTS = json.loads(read(ROOT / "presets/style.json"))["layouts"]
+PRESET = json.loads(read(ROOT / "presets/style.json"))
+DEFAULTS = PRESET["layouts"]
+NAV_STYLES = ("slim", "line", "none")
+# The template needs room for a character above all chapter labels. Coordinates
+# are in the same preview units as the safe areas in geometry.json.
+CHAPTER_NAV = {
+    "vertical": [48, 282, 876, 122],
+    "xiaohongshu": [53, 108, 870, 120],
+    "horizontal": [100, 80, 1720, 132],
+}
 MODES = {
     "talk": "P1",
     "point": "P2R",
@@ -35,13 +44,38 @@ def check(ok, msg):
         raise ValueError(msg)
 
 
+def with_progress(settings, progress):
+    out = dict(settings)
+    if "style" in progress:
+        out["nav_style"] = progress["style"]
+    if "visibility" in progress:
+        out["nav_visibility"] = progress["visibility"]
+    if out.get("nav_style") == "none":
+        out["nav_visibility"] = "never"
+    return out
+
+
 def validate_settings(view, settings):
     check(
         view in GEOMETRY and settings.get("strategy") == "semantic",
         "需要三画幅语义配置",
     )
-    check(not set(settings) - set(DEFAULTS[view]), "未知语义版式选项")
+    check(
+        not set(settings) - set(DEFAULTS[view]) - {"nav_style", "nav_visibility"},
+        "未知语义版式选项",
+    )
     opts = {**DEFAULTS[view], **settings}
+    style = opts.setdefault("nav_style", PRESET["progress"]["style"])
+    check(style in NAV_STYLES, "本包不支持所选导航模板")
+    visibility = opts.setdefault(
+        "nav_visibility",
+        "never" if style == "none" else "scene" if style == "slim" else "always",
+    )
+    check(
+        visibility in ("always", "scene", "never")
+        and (visibility == "never") == (style == "none"),
+        "只有明确选择 none 才能整片隐藏导航",
+    )
     check(opts["background"] in ("auto", *STYLES), "未知背景风格")
     check(opts["wallpaper"] in WALLPAPERS, "壁纸未收录")
     check(opts["palette"] in ("yellow-blue", "native"), "未知配色")
@@ -179,7 +213,21 @@ def compile_track(clock, scenes, view, profile, settings, presenter_size=None):
     fps, frames = Fraction(str(clock["fps"])), clock["frames"]
     check(fps > 0 and type(frames) is int and frames > 0, "正文时钟错误")
     guard = box(spec["guard"], scale)
-    nav = box(spec["nav"], scale)
+    nav_style, visibility = opts["nav_style"], opts["nav_visibility"]
+    nav_rect = spec["nav"] if nav_style in ("slim", "none") else CHAPTER_NAV[view]
+    nav = box(nav_rect, scale)
+    floor = nav_rect[1] + nav_rect[3] + 20
+    # "scene" may hide P4/P5 only as a local transition. If the whole piece
+    # consists of such shots, retain the rail rather than export an empty strip.
+    all_detail = all(MODES.get(s["mode"], s["mode"]) in ("P4", "P5") for s in scenes)
+
+    def below_bar(rect):
+        if not rect or rect[1] >= floor:
+            return rect
+        x, y, w, h = rect
+        check(y + h > floor, "当前版式没有足够的导航空间")
+        return [x, floor, w, y + h - floor]
+
     starts = [Fraction(str(c["start"])) for c in clock["chapters"]]
     check(starts and starts[0] == 0, "正文第一章应从零开始")
     chapters = [round(x * fps) for x in starts]
@@ -213,6 +261,16 @@ def compile_track(clock, scenes, view, profile, settings, presenter_size=None):
         geometry = (
             layout.get("separate", layout) if opts["caption"] == "separate" else layout
         )
+        presenter_slot = geometry["presenter"]
+        if mode == "P2R" and presenter_slot[1] < floor:
+            # Shift the side-by-side camera window as a unit where space permits.
+            x, _, w, h = presenter_slot
+            presenter_slot = [x, floor, w, h]
+        geometry = {
+            **geometry,
+            "presenter": below_bar(presenter_slot),
+            "content": below_bar(geometry["content"]),
+        }
         presenter = box(geometry["presenter"], scale)
         if presenter:
             presenter = fit(
@@ -238,7 +296,8 @@ def compile_track(clock, scenes, view, profile, settings, presenter_size=None):
                 "presenter": presenter,
                 "content": content,
                 "subtitle": subtitle,
-                "show_nav": mode not in ("P4", "P5"),
+                "show_nav": visibility == "always"
+                or (visibility == "scene" and (all_detail or mode not in ("P4", "P5"))),
             }
         )
     check(cursor == frames, "分镜未覆盖全部正文")
@@ -273,6 +332,7 @@ def compile_track(clock, scenes, view, profile, settings, presenter_size=None):
         "frames": frames,
         "fps": str(fps),
         "progress_bar": nav,
+        "navigation": {"style": nav_style, "visibility": visibility},
         "safe_area": guard,
         "subtitle": box(spec["subtitle"], scale),
         "caption_font": round(spec["captionFont"] * scale),
@@ -299,7 +359,7 @@ def main():
             data["scenes"],
             v,
             args.profile,
-            style["layouts"][v],
+            with_progress(style["layouts"][v], style.get("progress", {})),
             data.get("presenter_size", style["broll"].get("presenter_size")),
         )
         for v in names

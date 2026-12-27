@@ -156,6 +156,22 @@
             "shared",
             "separate"
           ]
+        },
+        "nav_style": {
+          "type": "string",
+          "enum": [
+            "slim",
+            "line",
+            "none"
+          ]
+        },
+        "nav_visibility": {
+          "type": "string",
+          "enum": [
+            "always",
+            "scene",
+            "never"
+          ]
         }
       },
       "additionalProperties": false

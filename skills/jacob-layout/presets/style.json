@@ -5,7 +5,8 @@
   "audio": {},
   "head": null,
   "progress": {
-    "style": "slim"
+    "style": "slim",
+    "visibility": "scene"
   },
   "broll": {},
   "layouts": {

@@ -43,4 +43,29 @@ python3 scripts/workflow.py "$D" pipeline-check
 
 videos 下有 horizontal、vertical、xiaohongshu 三项。各填 file（最终文件）、report（Cut-review 的 result.json）、cover_offset 和 listen_dir（本次实片听审目录）。listening 下给出 source_dir、track、source_words（有则提供）、rough、rough_dir。原声和底片的审核必须来自实际听辨。
 
+若本画幅有任何应隐藏导航的帧，在 `videos` 的对应画幅对象里增加下列字段。文件相对清单所在目录。底片的 `cover_offset` 单独计算，0 为无额外封面帧，1 为插入一帧。摘要取自预先核对的无轨底片。仅按配置推断关闭、缺参照或摘要失配均不能通过正式检查。
+
+~~~json
+{
+  "navigation_reference": {
+    "file": "vertical/无导航底片.mp4",
+    "sha256": "替换为经核对的无轨底片的64位SHA-256",
+    "cover_offset": 0
+  }
+}
+~~~
+
+正式封面包交接由 Cut 复核验收记录和原图摘要。独立导入 PNG 时，`workflow.py 工程目录 handoff` 与 Publish 定稿入口均可传入 `--approved-vertical-sha256`，使用事先独立确认的 9:16 PNG 摘要。缺凭据时来源未核实，不能交定稿。完整制作的 `pipeline-check` 仍须包含正式图包及本期验收记录。
+
 --screening 用于审看包，仍核内容、首帧、封面、实际文件和文案，但保留标题待定与技术预检状态。正式检查另核原声和当前三版听审、未决项及定稿素材。命令只校验，不修改发布状态、不代替作者批准。
+
+## 新工程与完整交付
+
+
+通用版语义版式使用 slim 与 scene，固定版使用 line。画面连续铺满时保留可见的章节导航，用户明确关闭时才允许全片隐藏。 对照三版实际 MP4 的章点、位置及可见帧，首帧封面按实际偏移计入。
+
+在 Cut 目录运行 `python3 -B scripts/workflow.py 工程目录 handwriting-all --scan-only`。合并分镜和新旧标题清单，逐章处理待定项。独立文字用手写白板逐字出现、轻键声与收笔划线，保留字幕和界面原字。分层工程用 `text-cards --mix`，直接合成时用 `handwriting-all 新目录`，两条路径只选一条。直接合成须在交付清单的 `title_batch` 指明批次目录。复验逐字、划线、键声与最终视频。三轮听审仍须逐窗确认原声、底片和各画幅实片。
+
+核对四张本期封面。9:16 视频首帧取 `正式封面_9x16.png`，3:4 平台封面单独交接。完整交付最后运行 `pipeline-check`，沿用旧工程的版本锁。
+
+`clock` 填本期工程内的 正文.json，同目录保留 style.json、分镜与声音记录。各画幅保留 版式.json、进度条.json 和 进度条.mov。正式检查会重算素材绑定并逐帧核对实际 MP4。批次目录相对交付清单解析，可逐画幅指定。仅生成审看包时用 `--screening`，不能代替正式验收。

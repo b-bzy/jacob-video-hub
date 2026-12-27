@@ -1,5 +1,6 @@
 """Exercise the offline three-canvas handoff using only synthetic footage."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,13 +33,17 @@ def main():
                         str(media[name])], check=True)
     cover = out / "封面"
     run("jacob-cover/tools/studio_demo.py",cover,"--video",media["horizontal"])
-    # Rebuild in a separate folder via the production handoff instead of trusting the preview.
+    # Keep the unapproved preview separate. The demo authors a fixed synthetic
+    # fixture for the final-art contract. No actual project's draft is promoted.
     check = out / "复核"
     check.mkdir()
-    config = json.loads((cover/"config.json").read_text())
-    config["output_dir"] = str(check)
+    config = json.loads((SKILLS/"jacob-cover/config.example.json").read_text())
+    config.update(output_dir=str(check), video=str(media["horizontal"]),
+                  video_sha256=hashlib.sha256(media["horizontal"].read_bytes()).hexdigest(),
+                  title_source="author", title=["离线示例", "首帧复核"],
+                  title_raw="离线示例首帧复核", draft=False)
     (check/"config.json").write_text(json.dumps(config,ensure_ascii=False))
-    for phase in ("draft-render","draft-verify"):
+    for phase in ("render","verify"):
         run("jacob-video-production/scripts/cover_contract.py",phase,check)
     work = out / "2000-01-01|制作中-本地合成示例"
     (work / "过程文件").mkdir(parents=True)

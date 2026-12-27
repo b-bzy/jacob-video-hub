@@ -113,7 +113,7 @@ def deflection(age, fps, col):
 
 
 class Card:
-    def __init__(self, spec, fonts):
+    def __init__(self, spec, fonts, *, glyphs=None):
         self.width, self.height = spec["size"]
         self.fps = Fraction(str(spec["fps"]))
         self.count = spec["frames"]
@@ -146,7 +146,9 @@ class Card:
             raise ValueError("请使用宽高至少 200 的偶数画布")
         if not 10 <= self.fps <= 120 or type(self.count) is not int or self.count <= 0:
             raise ValueError("帧率或总帧数无效")
-        self.fonts = fonts_for(header + "".join(lines), fonts)
+        letters = header + "".join(lines)
+        self.fonts = (fonts_for(letters, fonts) if glyphs is None else
+                      {char:glyphs[char] for char in title.characters(letters)})
         self.events = []
         self.layers = []
         self.base = Image.new("RGBA", (self.width, self.height))
@@ -335,8 +337,8 @@ class Card:
         return im
 
 
-def render(spec, folder, fonts, voice=None, start=0):
-    card = Card(spec, find_fonts(fonts))
+def render(spec, folder, fonts, voice=None, start=0, *, glyphs=None, preview=True):
+    card = Card(spec, find_fonts(fonts), glyphs=glyphs)
     gain = float(spec.get("key_db", DEFAULT_GAIN))
     if not -40 <= gain <= 0:
         raise ValueError("键声相对增益应在 -40 到 0 dB 之间")
@@ -378,6 +380,9 @@ def render(spec, folder, fonts, voice=None, start=0):
         (dest / "events.json").write_text(
             json.dumps(details, ensure_ascii=False, indent=2) + "\n"
         )
+        if not preview:
+            dest.rename(folder)
+            return details
         bg = Image.new("RGBA", (card.width, card.height), card.paper)
         bg.alpha_composite(card.frame(card.count - 1))
         bg.convert("RGB").save(dest / "still.png")

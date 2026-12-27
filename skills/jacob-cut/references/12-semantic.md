@@ -11,7 +11,7 @@ python3 scripts/workflow.py "$D" init --source "$SOURCE" --fps 30 --visual-mode 
 ```
 
 - 语义配置在本期 style.json。增补 broll.presenter_size 为实测摄像头窗口宽高数组，如 [252,252]。录屏内嵌头像需先确认裁窗和可否分离，不能填整个桌面尺寸。无需人像的 P4、P5 可省略。原始素材选择随分镜复核。
-- 三版的背景、壁纸、黄蓝或原色、字幕是否和方窗同排分别在 layouts 对应画幅下设置。见 [风格与背景板](../../jacob-layout/references/style.md)。新模式使用 slim 章节轨，先锁正文和章点，等分镜结构与版式确定后渲染。明确要求旧 IP 章节轨、已指定固定版式或未安装同级扩展时沿用原流程。
+- 三版的背景、壁纸、黄蓝或原色、字幕是否和方窗同排分别在 layouts 对应画幅下设置。见 [风格与背景板](../../jacob-layout/references/style.md)。通用版语义布局默认 `progress.style=slim` 和 `progress.visibility=scene`。可指定 `line` 为线稿和所有短章名保留独立区域，指定 `always` 让导航常驻。仅 `scene` 可在 P4、P5 局部收起，整片只有 P4、P5 时仍显示导航。只有明确要求无导航才设置 `progress.style=none`。先锁正文和章点，等分镜结构与版式确定后渲染[章节轨](10-progress-bar.md)。换款后重算版式。已指定固定版式或未安装同级扩展时沿用原流程。
 
 ## 04 写分镜
 

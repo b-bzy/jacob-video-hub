@@ -39,7 +39,7 @@ class SceneTest(unittest.TestCase):
                 f = s["presenter"]
                 if s["mode"] in ("P4", "P5"):
                     self.assertIsNone(f)
-                    self.assertFalse(s["show_nav"])
+                    self.assertEqual(s["show_nav"], track["navigation"]["visibility"]=="always")
                     continue
                 self.assertEqual(f["mask"], "none")
                 self.assertAlmostEqual(

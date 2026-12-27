@@ -63,7 +63,7 @@ def request(project, style, clock, view, brief, rows):
         "scenes": scenes,
         "view": view,
         "profile": project["profile"],
-        "settings": style["layouts"][view],
+        "settings": engine().with_progress(style["layouts"][view], style["progress"]),
     }
     if "presenter_size" in style["broll"]:
         req["presenter_size"] = style["broll"]["presenter_size"]

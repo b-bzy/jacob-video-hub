@@ -1,5 +1,8 @@
 # Jacob B-roll 0.6 候选
 
+需要逐章处理时，从[全片手写白板](references/whole-titles.md)读取命令与位置约定。批量模式需要 NumPy 和 ffprobe。单镜图解沿用下方入口。
+
+
 本目录完整复制后即可使用。需要 Python 3.11 以上、Pillow 10 以上、带 qtrle 和 libx264 的 FFmpeg，以及用户有权使用的中文字体。无外部服务。
 
 ```sh

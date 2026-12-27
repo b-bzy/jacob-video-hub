@@ -123,7 +123,7 @@ def timeline_slice(clock):
 
 
 def progress_inputs(root, bar, clock):
-    if bar.get("style") == "slim":
+    if bar.get("style") in ("slim", "none"):
         return {"seed": None, "highlights": [], "assets": {}}
     seed_path = root / "正文.ip-seed"
     seed = clock.get("seed")
@@ -181,23 +181,23 @@ def external_files(root, settings, digest):
     return values
 
 
-def audio_inputs(root, digest):
+def audio_inputs(root, digest, *, include_visual=False):
     # Track absolute start, cue windows and actual isolated sounds, never the overlay's pixels.
     events = []
-    for row in read(root / "分镜.json"):
-        if "text_card" in row:
-            from text_cards import folder_for
+    rows = read(root / "分镜.json")
+    if (root / "正文.json").is_file() and (root / "任务.json").is_file():
+        from text_cards import key_inputs
 
-            project = read(root / "project.json")
-            folder = folder_for(
-                root, row, digest(root / "人声.wav"), Fraction(project["fps"])
-            )
-            keys = folder / project["canvases"][0] / "keys.wav"
-            require(
-                keys.resolve().is_relative_to(root.resolve()) and keys.is_file(),
-                "请在混音前运行 text-cards 生成本期轻键声",
-            )
-            events.append([row["id"], row["text_card"]["start"], digest(keys)])
+        project = read(root / "project.json")
+        for item, sound in key_inputs(
+            root, project, rows, Fraction(project["fps"]), digest
+        ):
+            card = item["text_card"]
+            event = [item["id"], card["start"], sound]
+            if include_visual:
+                event.append(fingerprint(card))
+            events.append(event)
+    for row in rows:
         if row["pick"] == "hold":
             continue
         tracks = row.get("sounds", [])

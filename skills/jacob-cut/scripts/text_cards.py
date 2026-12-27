@@ -12,6 +12,23 @@ from workflow_dependencies import BASE, fingerprint
 from workflow_project import load, save
 
 RENDERER = BASE / "modules/jacob-broll/scripts/run.py"
+REQUEST_FIELDS = {
+    "header",
+    "lines",
+    "frames",
+    "start",
+    "sizes",
+    "boxes",
+    "line_starts",
+    "style",
+    "char_frames",
+    "mark",
+    "underline",
+    "key_db",
+    "paper",
+    "box",
+    "size",
+}
 
 
 def folder_for(root, row, voice_hash, fps):
@@ -23,14 +40,16 @@ def folder_for(root, row, voice_hash, fps):
     return folder
 
 
-def cards(root, project, spec, rows, fps, digest):
+def _manual_cards(spec, rows, fps):
+    """A per-shot text_card must stay inside its approved shot, even if a
+    separate, full-timeline title sheet exists alongside the storyboard."""
+    explicit = {}
     for task, row in zip(spec["segments"], rows):
-        if "text_card" not in row:
+        if "text_card" not in row or row["text_card"] is False:
             continue
         card = row["text_card"]
         require(
-            isinstance(card, dict) and isinstance(card.get("sizes"), dict),
-            "请按画幅填写 text_card.sizes",
+            isinstance(card, dict) and set(card) <= REQUEST_FIELDS, "请检查文字板字段"
         )
         first, last = [round(Fraction(str(t)) * fps) for t in task["span"]]
         start, duration = card.get("start"), card.get("frames")
@@ -41,26 +60,57 @@ def cards(root, project, spec, rows, fps, digest):
             and first <= start < start + duration <= last,
             "白板入出点超出镜头 " + row["id"],
         )
-        require(set(project["canvases"]) == set(card["sizes"]), "各版须有文字板尺寸")
-        require(
-            set(card)
-            <= {
-                "header",
-                "lines",
-                "frames",
-                "start",
-                "sizes",
-                "line_starts",
-                "style",
-                "char_frames",
-                "mark",
-                "underline",
-                "key_db",
-                "paper",
-            },
-            "请检查文字板字段",
-        )
-        common = {k: v for k, v in card.items() if k not in ("sizes", "start")}
+        explicit[row["id"]] = card
+    return explicit
+
+
+def _planned_rows(root, project, spec, rows, fps):
+    """Use the same selection and clock as the standalone B-roll command.
+
+    Keep the accepted row and task files immutable. A separate list may split a
+    shot into multiple titles or continue one title over a shot boundary.
+    """
+    explicit = _manual_cards(spec, rows, fps)
+    sys.path.insert(0, str(RENDERER.parent))
+    try:
+        import title_plan
+
+        path = root / "分镜.json"
+        if (root / "正文.json").is_file() and path.is_file() and rows == load(path):
+            plan = title_plan.scan(root)
+            require(
+                not plan["pending"], "text-cards 有待核文字板 " + str(plan["pending"])
+            )
+            discovered = plan["cards"]
+            if discovered:
+                require(Fraction(str(plan["fps"])) == fps, "手写字效帧率与本期不一致")
+        else:
+            # Keep direct callers' unpersisted per-shot edits separate from a
+            # potentially different plan on disk. The normal CLI always scans.
+            discovered = [dict(card, id=name) for name, card in explicit.items()]
+    finally:
+        sys.path.pop(0)
+    prior_end = 0
+    for item in sorted(discovered, key=lambda x: x["start"]):
+        name = item["id"]
+        card = {k: v for k, v in item.items() if k in REQUEST_FIELDS}
+        canvases = project["canvases"]
+        card["sizes"] = title_plan.sizes_for(card, canvases)
+        card.pop("size", None)
+        if "box" in card:
+            box = card.pop("box")
+            card["boxes"] = {
+                view: card.get("boxes", {}).get(view, box) for view in canvases
+            }
+        require(card["start"] >= prior_end, "文字板入点重叠 " + name)
+        prior_end = card["start"] + card["frames"]
+        yield {"id": name, "text_card": card}
+
+
+def cards(root, project, spec, rows, fps, digest):
+    for row in _planned_rows(root, project, spec, rows, fps):
+        card = row["text_card"]
+        common = {k: v for k, v in card.items() if k not in ("sizes", "boxes", "start")}
         yield (
             row,
             folder_for(root, row, digest(root / "人声.wav"), fps),
@@ -69,6 +119,18 @@ def cards(root, project, spec, rows, fps, digest):
                 for view in project["canvases"]
             },
         )
+
+
+def key_inputs(root, project, rows, fps, digest):
+    for row, folder, _ in cards(
+        root, project, load(root / "任务.json"), rows, fps, digest
+    ):
+        keys = folder / project["canvases"][0] / "keys.wav"
+        require(
+            keys.resolve().is_relative_to(root.resolve()) and keys.is_file(),
+            "请在混音前运行 text-cards 生成本期轻键声",
+        )
+        yield row, digest(keys)
 
 
 def verify_files(root, project, spec, rows, fps, digest):
@@ -80,12 +142,18 @@ def verify_files(root, project, spec, rows, fps, digest):
         )
         manifest = load(record)
         require(
-            manifest["voice"] == digest(root / "人声.wav")
+            manifest["id"] == row["id"]
+            and manifest["start"] == row["text_card"]["start"]
+            and manifest["voice"] == digest(root / "人声.wav")
             and manifest["variants"] == variants,
             "本期文字板或口播已变更，请重做文字板",
         )
         files.append(str(record.relative_to(root)))
         hashes = manifest["sha256"]
+        require(
+            len({hashes[f"{view}/keys.wav"] for view in variants}) == 1,
+            "画幅间键声不一致",
+        )
         for view in variants:
             for name in ("overlay.mov", "keys.wav", "events.json"):
                 path = folder / view / name
@@ -160,6 +228,8 @@ def generate(flow, fonts):
             {
                 "id": row["id"],
                 "start": start,
+                "frames": row["text_card"]["frames"],
+                "boxes": row["text_card"].get("boxes", {}),
                 "folder": str(folder),
                 "overlays": {
                     view: str(folder / view / "overlay.mov") for view in variants
@@ -174,7 +244,13 @@ def generate(flow, fonts):
 def mix_cards(flow, panels, events_path):
     """Build one common mix from clean speech and exactly one keyboard stem per shot."""
     root = flow.root
-    require(panels, "当前分镜没有 text_card")
+    if not panels:
+        return {
+            "cards": [],
+            "mix": None,
+            "active": False,
+            "note": "没有独立文字板，保留原混音",
+        }
     extra = load(events_path) if events_path else []
     require(isinstance(extra, list), "其他音效请传 jacob-audio 的 events 数组")
     events = [{"file": p["keys"], "start": p["start"], "gain_db": 0} for p in panels]
@@ -221,12 +297,8 @@ def mix_cards(flow, panels, events_path):
 def verify_mix(root, project, rows, fps, digest):
     """Bind the master WAV to the actual voice and approved, frame-aligned sound events."""
     expected = []
-    for row in rows:
-        if "text_card" not in row:
-            continue
-        panel = folder_for(root, row, digest(root / "人声.wav"), fps)
-        keys = panel / project["canvases"][0] / "keys.wav"
-        expected.append((digest(keys), row["text_card"]["start"], 0))
+    for row, sound in key_inputs(root, project, rows, fps, digest):
+        expected.append((sound, row["text_card"]["start"], 0))
     if not expected:
         return []
     sha = digest(root / "混音.wav")

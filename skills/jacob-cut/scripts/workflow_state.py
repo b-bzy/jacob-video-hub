@@ -95,7 +95,9 @@ class Workflow:
                 ]
             )
         if kind == "broll":
-            hashes["批准声音"] = fingerprint(audio_inputs(self.root, self.digest))
+            hashes["批准声音"] = fingerprint(
+                audio_inputs(self.root, self.digest, include_visual=True)
+            )
         if kind == "head":
             from head_delivery import package, visual_only
 

@@ -161,6 +161,35 @@ def subtitles(path, duration):
         last = b
 
 
+def compose_navigation(folder, view, style, clock):
+    """Validate the review movie before allowing it to advance to delivery."""
+    from progress_delivery import check_movie
+    from production_check import navigation_reference
+
+    bar = load(folder / "进度条.json")
+    semantic = load(folder / "版式.json")[view] if is_semantic(style, view) else None
+    needs_clean = bar["style"] == "none" or (
+        semantic is not None and any(not row["show_nav"] for row in semantic["scenes"])
+    )
+    args, evidence = {}, []
+    if needs_clean:
+        spec = folder / "无轨参照.json"
+        require(spec.is_file() and not spec.is_symlink(), "导航隐藏待核，请提供本画幅的无轨参照.json")
+        record = load(spec)
+        require(isinstance(record, dict), "无轨参照.json 须为对象")
+        args = navigation_reference(folder, record)
+        ref = args.get("reference")
+        require(ref and ref.parent == folder and ref.is_file() and not ref.is_symlink()
+                and ref.resolve().parent == folder.resolve(), "导航隐藏待核，底片须为本画幅内的独立文件")
+        evidence = [f"{view}/{spec.name}", f"{view}/{ref.name}"]
+
+    check_movie(
+        folder / "审看.mp4", folder / "进度条.mov", bar, clock,
+        settings=style["progress"], semantic=semantic, **args,
+    )
+    return evidence
+
+
 def inspect(root, stage, p, style, digest):
     """Return additional files discovered during validation."""
     clock = load(root / "正文.json")
@@ -230,7 +259,7 @@ def inspect(root, stage, p, style, digest):
             frames,
             video=False,
         )
-        if kind == "mix" and p["profile"] == "master" and plan.is_file():
+        if kind == "mix" and plan.is_file() and brief.is_file():
             from text_cards import verify_mix
 
             return verify_mix(root, p, load(plan), fps, digest)
@@ -353,6 +382,15 @@ def inspect(root, stage, p, style, digest):
         )
     elif kind == "compose":
         media(folder / "审看.mp4", fps, frames, size=size)
+        extra = []
+        if p["profile"] == "master" or is_semantic(style, view):
+            extra = compose_navigation(folder, view, style, clock)
+
+        if p["profile"] == "master":
+            from production_check import verify_titles
+
+            verify_titles(root, folder / "审看.mp4", view)
+
         table = load(folder / "实际.json")
         require(isinstance(table, list), "实轨日志应为数组")
         check_timeline(load(brief), root, table)
@@ -361,12 +399,13 @@ def inspect(root, stage, p, style, digest):
         if is_semantic(style, view):
             from opening_fit import compose_check
 
-            return compose_check(root, p, style, clock, view, digest)
+            return extra + compose_check(root, p, style, clock, view, digest)
         if load(folder / "版式.json")[view].get("variant") == "b":
             from layout_delivery import check_movie
 
             check_movie(folder, root / "底片.mp4", p["profile"], fps, frames, digest)
-            return [view + "/局部.json"]
+            return extra + [view + "/局部.json"]
+        return extra
     elif kind == "review":
         listening = (
             dialogue_evidence(root, p, digest, view) if p["profile"] == "master" else []

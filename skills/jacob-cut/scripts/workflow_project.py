@@ -107,11 +107,22 @@ def validate(p, style):
         all(isinstance(v, dict) for v in style["layouts"].values()),
         "各画幅配置应为对象",
     )
+    progress = style["progress"]
+    nav = progress.get("style", STYLE["progress"]["style"])
+    visibility = progress.get("visibility", "scene" if nav == "slim" else "always")
+    require(
+        nav in ("slim", "line", "none")
+        and (
+            visibility in ("always", "scene")
+            or (visibility == "never" and nav == "none")
+        ),
+        "进度条模板或可见性不支持",
+    )
     semantic = [v for v in views if is_semantic(style, v)]
     if semantic:
         require(
-            len(semantic) == len(views) and style["progress"].get("style") == "slim",
-            "语义方案须统一全部交付画幅并使用 slim 导航",
+            len(semantic) == len(views),
+            "语义方案须统一全部交付画幅",
         )
     require(
         style["head"] is None or isinstance(style["head"], dict), "片头须为对象或 null"
@@ -154,7 +165,9 @@ def initialize(root, args):
 
         module = engine()
         for view in p["canvases"]:
-            module.validate_settings(view, style["layouts"][view])
+            module.validate_settings(
+                view, module.with_progress(style["layouts"][view], style["progress"])
+            )
     require(
         not root.exists() or not any(root.iterdir()),
         "目录非空，续剪请用 status，禁止覆盖",

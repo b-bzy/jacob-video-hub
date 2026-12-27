@@ -133,6 +133,61 @@ def inspect_table(x):
     }
 
 
+def display_fields(x, shot, start, stop):
+    """Keep display text independent of cue, question and unselected ideas."""
+    title = shot.get("title", "")
+    duration = shot.get("title_frames")
+    if title:
+        need(
+            len(title.splitlines()) <= 2
+            and all(t.strip() and t.isprintable() for t in title.splitlines()),
+            "标题须为一到两行可见原文",
+        )
+        if duration is None:
+            duration = stop - start
+        need(0 < duration <= stop - start, "标题时长超出镜头")
+    else:
+        need(duration in (None, 0), "标题为空时不能预留落字帧")
+    display = {"title": title, "title_frames": duration} if title else {}
+    if "text_card" not in shot and "text_card" not in x:
+        return display
+    if "text_card" in shot and "text_card" in x:
+        need(x["text_card"] == shot["text_card"], "同一镜头两份文字板不一致")
+    card = dict(shot.get("text_card", x.get("text_card")))
+    lines = card["lines"]
+    need(all(t.strip() and t.isprintable() for t in lines), "文字板含空行或控制字符")
+    first = card.setdefault("start", start)
+    count = card.setdefault("frames", duration if title else stop - first)
+    need(start <= first < first + count <= stop, "文字板入出点超出镜头")
+    if title:
+        need(
+            "".join(title.splitlines()) == "".join(lines)
+            and (first, count) == (start, duration),
+            "旧标题与文字板原文或时间冲突",
+        )
+    if "line_starts" in card:
+        need(len(card["line_starts"]) == len(lines), "逐行入点与原文行数不符")
+    for field in ("line_starts", "char_frames", "underline"):
+        if field in card:
+            times = card[field]
+            need(
+                times == sorted(set(times)) and times[-1] < count,
+                field + " 顺序或时长错误",
+            )
+    if "mark" in card:
+        need(lines[-1].count(card["mark"]) == 1, "划线重点须在末行唯一出现")
+    for field in ("size", "box", "sizes", "boxes"):
+        if field in card:
+            rects = card[field].values() if field.endswith("s") else [card[field]]
+            for rect in rects:
+                need(
+                    all(200 <= n <= 8192 and n % 2 == 0 for n in rect[-2:]),
+                    "文字区域宽高须为 200 到 8192 的偶数",
+                )
+    display["text_card"] = card
+    return display
+
+
 def proposal(x):
     shot = x["shot"]
     fps = Fraction(x["fps"])
@@ -246,9 +301,14 @@ def proposal(x):
         "asset": x["asset"],
         "options": options,
     }
+    display = display_fields(x, shot, a, b)
+    task.update(display)
+    row.update(display)
     return {
         "task": task,
         "row": row,
+        "fps": x["fps"],
+        "frames": x["frames"],
         "status": "needs_review",
         "checks": ["静音读图", "原话与来源", "构图遮挡", "动作节奏"]
         + ([] if indices is not None else ["补齐原话词组时间和触发词序，不能交接"]),

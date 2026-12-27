@@ -260,8 +260,11 @@ def compare(store, a, b):
 
 
 def cli():
+    import whole_titles
+
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
+    whole_titles.arguments(sub.add_parser("handwriting-all", help="扫描全片同类标题，逐版排字、上轨并检查"))
     handwriting.arguments(sub.add_parser("handwriting", help="手写观点白板、轻键声与动态划线"))
     for cmd in ("run", "validate", "select", "verify", "activate", "compare", "replay"):
         p = sub.add_parser(cmd)
@@ -293,6 +296,8 @@ def cli():
             p.add_argument("--input", type=Path)
             p.add_argument("--reason")
     args = parser.parse_args()
+    if args.cmd == "handwriting-all":
+        return whole_titles.execute(args)
     if args.cmd == "handwriting":
         return handwriting.run_request(args)
     if args.cmd in ("run", "validate", "select"):

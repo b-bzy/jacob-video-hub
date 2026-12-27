@@ -26,7 +26,7 @@ RELEASES = {
         "entry": "scripts/run.py",
         "version": "2.1.0-rc.2",
         "commit": "2e3d7dad1de6271f7d8d431cceced695a8b29d3f",
-        "content": "1a0b4f16eb52b22b36db2e52451f033261e062914172f4135d8a072e784e303a",
+        "content": "f2fa57e9565eb10c18056e63b44779bcd1a4d83b969f9499f75073ded546044a",
     },
 }
 MASKS = (

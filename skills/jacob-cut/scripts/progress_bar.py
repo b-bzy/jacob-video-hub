@@ -20,7 +20,7 @@ from ip_motion import BASE, CARD, PEOPLE, choreography, choose_style, pose_at, s
 
 CARD_FILE = CARD / "card.json"
 CONFIG = json.loads(CARD_FILE.read_text(encoding="utf-8")) if CARD_FILE.is_file() else None
-DEFAULT_STYLE = "auto" if PEOPLE and CONFIG else "line"
+DEFAULT_STYLE = "line"
 STYLES = (CONFIG or {}).get("styles", {}).copy()
 if (PET_CARD / "card.json").is_file():
     STYLES["raccoon"] = json.loads((PET_CARD / "card.json").read_text(encoding="utf-8"))
@@ -289,7 +289,7 @@ class SlimOverlay:
         if not path:
             raise ValueError("请指定中文字体 --font")
         self.font_path = path
-        self.font = ImageFont.truetype(path, round(h * 0.68))
+        self.font = ImageFont.truetype(path, min(round(h * 0.68),round(w * 0.045)))
         self.labels = [
             f"{i:02}  {c.get('short_name') or c['name']}"
             for i, c in enumerate(chapters, 1)
@@ -327,11 +327,157 @@ class SlimOverlay:
         return im
 
 
+class HiddenOverlay:
+    """Only available when the project explicitly opts out of navigation."""
+
+    style = "none"
+    plan = None
+
+    def __init__(self, box, font_path):
+        self.size = box["w"], box["h"]
+        self.font_path = font_path or next(
+            (f for f in FONT_FALLBACKS if Path(f).is_file()), None
+        )
+        if not self.font_path:
+            raise ValueError("请指定可用字体 --font")
+
+    def at_frame(self, frame):
+        return Image.new("RGBA", self.size)
+
+
+def check_plan_visibility(layout, style, settings=None):
+    """Never let a layout's all-transparent track satisfy a visible request."""
+    if layout is None:
+        return
+    policy = layout.get("navigation", {"style": "slim", "visibility": "scene"})
+    target = policy["style"]
+    mode = policy["visibility"]
+    if target != style and not (target == "auto" and style in PEOPLE):
+        raise ValueError("所选模板与版式不符，请先设置 progress.style 并重排")
+    if settings is not None:
+        wanted = settings.get("style", target)
+        visibility = settings.get(
+            "visibility", "scene" if wanted == "slim" else "always"
+        )
+        if wanted != target or mode != ("never" if wanted == "none" else visibility):
+            raise ValueError("项目导航与本版配置不一致")
+    if mode not in ("always", "scene", "never") or (mode == "never") != (
+        target == "none"
+    ):
+        raise ValueError("只有明确选择 none 才能关闭进度条")
+    rows = layout["scenes"]
+    detail = ("P4", "P5")
+    all_detail = all(row["mode"] in detail for row in rows)
+    cursor = 0
+    for row in rows:
+        show = mode == "always" or (
+            mode == "scene" and (all_detail or row["mode"] not in detail)
+        )
+        if (
+            row["start_frame"] != cursor
+            or row["end_frame"] <= cursor
+            or row["show_nav"] is not show
+        ):
+            raise ValueError("导航区间缺帧、全隐或与明确的显示要求冲突")
+        cursor = row["end_frame"]
+    if cursor != layout["frames"]:
+        raise ValueError("导航区间没有覆盖正文")
+    if style not in ("slim", "none"):
+        rect = layout["progress_bar"]
+        if rect["h"] < min(map(int, layout["canvas"].split("x"))) * 0.09:
+            raise ValueError("人物和章名无法放在旧细线槽，请重新生成版式")
+
+
+def make_overlay(
+    box,
+    chapters,
+    duration,
+    font,
+    *,
+    style,
+    clear,
+    motion,
+    seed,
+    highlights,
+    interactive,
+    large_labels,
+    semantic,
+    fps,
+    frames,
+):
+    check_plan_visibility(semantic, style)
+    if style == "none":
+        return HiddenOverlay(box, font)
+    if style == "slim":
+        if semantic is None:
+            semantic = {
+                "progress_bar": box,
+                "frames": frames,
+                "scenes": [dict(start_frame=0, end_frame=frames, show_nav=True)],
+                "backgrounds": [
+                    dict(
+                        start_frame=round(Fraction(str(c["start"])) * fps),
+                        ink="#142C43",
+                        accent="#155AB7",
+                    )
+                    for c in chapters
+                ],
+            }
+        return SlimOverlay(semantic, chapters, font)
+    if semantic:
+        # Use the same nearest-frame chapter boundaries as semantic backgrounds.
+        edges = [round(Fraction(str(c["start"])) * fps) for c in chapters]
+        if edges != [b["start_frame"] for b in semantic["backgrounds"]]:
+            raise ValueError("导航和语义背景的章点不一致")
+        chapters = [dict(c, start=float(f / fps)) for c, f in zip(chapters, edges)]
+    overlay = ChapterOverlay(
+        box["w"],
+        box["h"],
+        chapters,
+        duration,
+        font,
+        style=style,
+        clear=clear,
+        motion=motion,
+        seed=seed,
+        highlights=highlights,
+        interactive=interactive,
+        large_labels=large_labels,
+    )
+    if semantic:
+        # Reserve at least 18 px per character at a 1080 px short edge.
+        if (
+            overlay.labels[0][1].size
+            < min(map(int, semantic["canvas"].split("x"))) / 60
+        ):
+            raise ValueError("章名字号太小，请填写更短的 short_name")
+    return overlay
+
+
+def render_frame(overlay, index, fps, frames, semantic):
+    if overlay.style in ("none", "slim"):
+        return overlay.at_frame(index)
+    if semantic is not None:
+        scene = next(
+            item
+            for item in semantic["scenes"]
+            if item["start_frame"] <= index < item["end_frame"]
+        )
+        if not scene["show_nav"]:
+            return Image.new("RGBA", (overlay.width, overlay.height))
+    t = float(frames / fps) if index == frames - 1 else float(index / fps)
+    return overlay.frame(t)
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("chapters", type=Path, help="章节 JSON，或包含 chapters 的分镜任务 JSON")
+    cli.add_argument(
+        "chapters", type=Path, help="章节 JSON，或包含 chapters 的分镜任务 JSON"
+    )
     cli.add_argument("--output", required=True, type=Path, help="透明 MOV 输出路径")
-    cli.add_argument("--duration", required=True, type=float, help="剪辑后的正文时长，秒")
+    cli.add_argument(
+        "--duration", required=True, type=float, help="剪辑后的正文时长，秒"
+    )
     cli.add_argument("--fps", type=Fraction, default=Fraction(30))
     cli.add_argument("--aroll", required=True, help="原片尺寸，如 1080x1920")
     cli.add_argument("--canvas", choices=LAYOUTS, required=True)
@@ -343,21 +489,36 @@ def main():
     group.add_argument(
         "--semantic-layout",
         type=Path,
-        help="本画幅已生成的语义版式.json，自动使用 slim",
+        help="本画幅已生成的语义版式.json，沿用明确选款和显示区间",
     )
     cli.add_argument("--font")
     cli.add_argument("--large-labels", action="store_true", help="竖屏预览放大短章节名")
-    cli.add_argument("--style", choices=(("auto",) if PEOPLE else ()) + (*STYLES, "line"), default=DEFAULT_STYLE)
-    cli.add_argument("--motion",choices=("auto",*BASE),default="auto",help="个人 IP 固定使用拳击步")
-    cli.add_argument("--seed",help="三画幅共用的抽取种子，默认存于章节表旁")
-    cli.add_argument("--highlight",action="append",type=float,help="兼容旧版重点时间，拳击步连续播放")
-    cli.add_argument("--no-events",action="store_true",help="关闭小浣熊互动，个人 IP 固定拳击步")
-    cli.add_argument("--clear", action="store_true", help="个人 IP 版去掉浅色底，适合浅色画布")
+    cli.add_argument(
+        "--style",
+        choices=(("auto",) if PEOPLE else ()) + (*STYLES, "line", "slim", "none"),
+    )
+    cli.add_argument(
+        "--motion",
+        choices=("auto", *BASE),
+        default="auto",
+        help="个人 IP 固定使用拳击步",
+    )
+    cli.add_argument("--seed", help="三画幅共用的抽取种子，默认存于章节表旁")
+    cli.add_argument(
+        "--highlight",
+        action="append",
+        type=float,
+        help="兼容旧版重点时间，拳击步连续播放",
+    )
+    cli.add_argument(
+        "--no-events", action="store_true", help="关闭小浣熊互动，个人 IP 固定拳击步"
+    )
+    cli.add_argument(
+        "--clear", action="store_true", help="个人 IP 版去掉浅色底，适合浅色画布"
+    )
     args = cli.parse_args()
     if args.output.suffix.lower() != ".mov" or args.fps <= 0:
         cli.error("需要 .mov 输出文件和正帧率")
-    if args.clear and args.style == "line":
-        cli.error("--clear 只适用于个人 IP 卡")
     if args.output.exists() or args.output.with_suffix(".json").exists():
         cli.error("输出文件已存在，请使用新文件名")
     source = tuple(map(int, args.aroll.lower().split("x")))
@@ -372,18 +533,44 @@ def main():
             if args.layout_json
             else plan_layout(source, args.canvas, args.profile)
         )
+    semantic = layout if args.semantic_layout else None
+    config = args.chapters.parent / "style.json"
+    settings = {}
+    if config.is_file() and (args.chapters.parent / "project.json").is_file():
+        settings = json.loads(config.read_text()).get("progress", {})
+    policy = layout.get("navigation", {})
+    default = "slim" if semantic else DEFAULT_STYLE
+    args.style = args.style or policy.get("style") or settings.get("style") or default
+    if args.style not in (*STYLES, "line", "slim", "none") and not (
+        args.style == "auto" and PEOPLE
+    ):
+        cli.error("缺本期选定的进度条素材，不能回退为其他模板")
+    if args.motion == "auto":
+        args.motion = settings.get("motion", "auto")
+    args.clear = args.clear or settings.get("clear", False)
+    if args.clear and args.style == "line":
+        cli.error("线稿模板不支持去底")
+    args.large_labels = args.large_labels or settings.get(
+        "large_labels", bool(semantic and args.style in ("auto", *PEOPLE))
+    )
+    args.no_events = args.no_events or not settings.get("interactive", True)
     box = layout["progress_bar"]
     chapters = json.loads(args.chapters.read_text(encoding="utf-8"))
-    meta=chapters if isinstance(chapters,dict) else {}
-    chapters=meta.get("chapters",chapters)
+    meta = chapters if isinstance(chapters, dict) else {}
+    chapters = meta.get("chapters", chapters)
     if "frames" in meta and "fps" in meta:
         frames = meta["frames"]
-        if (type(frames) is not int or frames <= 0 or Fraction(str(meta["fps"])) != args.fps
-                or abs(float(frames/args.fps)-args.duration) > .001):
+        if (
+            type(frames) is not int
+            or frames <= 0
+            or Fraction(str(meta["fps"])) != args.fps
+            or abs(float(frames / args.fps) - args.duration) > 0.001
+        ):
             cli.error("帧数或帧率与正文时间表不符")
-        args.duration = float(frames/args.fps)
+        args.duration = float(frames / args.fps)
     else:
         frames = math.ceil(Fraction(str(args.duration)) * args.fps)
+        args.duration = float(frames / args.fps)
     highlights = (
         args.highlight if args.highlight is not None else meta.get("highlights", [])
     )
@@ -396,37 +583,74 @@ def main():
             or starts != [c["start_frame"] for c in layout["backgrounds"]]
         ):
             cli.error("语义版式的时钟或章点已变化")
-        overlay = SlimOverlay(layout, chapters, args.font)
+    check_plan_visibility(semantic, args.style, settings or None)
+    if args.style in ("auto", *PEOPLE):
+        if (
+            seed is not None
+            and "seed" not in meta
+            and (args.chapters.parent / "versions.lock").exists()
+        ):
+            key = args.chapters.with_suffix(".ip-seed")
+            if not key.exists():
+                with key.open("x", encoding="utf-8") as f:
+                    f.write(str(seed) + "\n")
+            if key.read_text().strip() != str(seed):
+                cli.error("本期已有不同人物种子，请保持三版一致")
+        seed = work_seed(args.chapters, seed)
+    opts = {
+        "style": args.style,
+        "motion": args.motion,
+        "interactive": not args.no_events,
+        "large_labels": args.large_labels,
+    }
+    if args.style in ("slim", "none"):
+        if args.motion not in ("auto", "none"):
+            cli.error("简版或隐藏导航不带人物动作")
         args.clear = True
-    else:
-        if args.style in ("auto", *PEOPLE):
-            seed = work_seed(args.chapters, seed)
-        overlay = ChapterOverlay(
-            box["w"],
-            box["h"],
-            chapters,
-            args.duration,
-            args.font,
-            style=args.style,
-            clear=args.clear,
-            seed=seed,
-            motion=args.motion,
-            highlights=highlights,
-            interactive=not args.no_events,
-            large_labels=args.large_labels,
-        )
+        opts.update(motion="none", interactive=False, large_labels=False)
+    overlay = make_overlay(
+        box,
+        chapters,
+        args.duration,
+        args.font,
+        seed=seed,
+        clear=args.clear,
+        semantic=semantic,
+        fps=args.fps,
+        frames=frames,
+        highlights=highlights,
+        **opts,
+    )
     if overlay.plan:
         print("人物与动作", overlay.style, *overlay.plan["motions"])
         if overlay.plan["skipped_highlights"]:
-            print("未显示的重点秒数",overlay.plan["skipped_highlights"])
+            print("未显示的重点秒数", overlay.plan["skipped_highlights"])
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    command = ["ffmpeg", "-nostdin", "-v", "error", "-n", "-f", "rawvideo", "-pixel_format", "rgba",
-               "-video_size", f"{box['w']}x{box['h']}", "-framerate", str(args.fps),
-               "-i", "-", "-c:v", "qtrle", "-pix_fmt", "argb", str(args.output)]
+    command = [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-n",
+        "-f",
+        "rawvideo",
+        "-pixel_format",
+        "rgba",
+        "-video_size",
+        f"{box['w']}x{box['h']}",
+        "-framerate",
+        str(args.fps),
+        "-i",
+        "-",
+        "-c:v",
+        "qtrle",
+        "-pix_fmt",
+        "argb",
+        str(args.output),
+    ]
     with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
         for i in range(frames):
-            time = args.duration if i == frames - 1 else float(i / args.fps)
-            image = overlay.at_frame(i) if args.semantic_layout else overlay.frame(time)
+            image = render_frame(overlay, i, args.fps, frames, semantic)
             encoder.stdin.write(image.tobytes())
         encoder.stdin.close()
         if encoder.wait():
@@ -444,28 +668,31 @@ def main():
     }
     if args.semantic_layout:
         placement["layout_sha256"] = hashlib.sha256(layout_bytes).hexdigest()
-    if (args.chapters.parent/"versions.lock").exists():
-        from workflow_dependencies import progress_inputs
-        from hashlib import sha256
-        binding=progress_inputs(args.chapters.parent,placement,meta)
-        if not args.semantic_layout:
-            binding["seed"]=str(seed) if seed is not None else None
-            binding["highlights"]=highlights
-        placement["binding"]=binding
-        placement["render_options"]={
-            "style":args.style, "motion":args.motion, "interactive":not args.no_events,
-            "large_labels":args.large_labels,
-        }
-        if args.semantic_layout:
-            placement["render_options"]={"style":"slim","motion":"none","interactive":False,"large_labels":False}
-        from hashlib import file_digest
-        with args.output.open("rb") as media:
-            placement["render_sha256"]=file_digest(media,"sha256").hexdigest()
-        placement["font"]=str(Path(overlay.font_path).resolve())
-        placement["font_sha256"]=sha256(Path(overlay.font_path).read_bytes()).hexdigest()
-    args.output.with_suffix(".json").write_text(json.dumps(placement, ensure_ascii=False, indent=2)+"\n",
-                                                 encoding="utf-8")
+    from workflow_dependencies import progress_inputs
+
+    binding = progress_inputs(args.chapters.parent, placement, meta)
+    if (
+        args.style in ("auto", *PEOPLE)
+        or seed is not None
+        and args.style not in ("slim", "none")
+    ):
+        binding["seed"] = str(seed) if seed is not None else None
+        binding["highlights"] = highlights
+    placement["binding"] = binding
+    placement["render_options"] = opts
+    with args.output.open("rb") as media:
+        placement["render_sha256"] = hashlib.file_digest(media, "sha256").hexdigest()
+    placement["font"] = str(Path(overlay.font_path).resolve())
+    placement["font_sha256"] = hashlib.sha256(
+        Path(overlay.font_path).read_bytes()
+    ).hexdigest()
+    args.output.with_suffix(".json").write_text(
+        json.dumps(placement, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, KeyError, OSError, TypeError) as exc:
+        raise SystemExit("进度条退回 " + str(exc))

@@ -16,6 +16,7 @@ description: Jacob 口播、录屏和知识视频的三画幅排版。根据台�
 3. 选视觉再读[风格与背景板](references/style.md)。默认整章稳定，黄蓝只分主次。优先看清主体，保留一处主要运动。不要在截图已有的界面、头像、字幕或桌面上重复套壳。
 4. [三画幅位置](presets/geometry.json)按竖屏两版、常规横屏分别计算。拍摄画面与插入内容以真实窗口为准，确认鼠标轨迹、人脸、数字单位、标题和台词可读。各平台遮挡范围是试排假设。未在目标 App 核过首中尾、交接和最长字幕，标“真机待复核”。
 5. 进入 Cut 工程时用[项目风格快照](presets/style.json)，按 Cut 的 01、04、05、06 步骤走。分镜的 composition 是观看任务，原 pick、layout、素材和审批规则继续有效。不要把位置框当成 B-roll 计时。
+6. 通用版语义布局默认 `progress.style=slim` 和 `progress.visibility=scene`。可指定 `line` 为线稿和所有短章名保留独立区域，指定 `always` 让导航常驻。仅 `scene` 可在 P4、P5 局部收起，整片只有 P4、P5 时仍显示导航。只有明确要求无导航才设置 `progress.style=none`。
 
 ## 单独试排
 

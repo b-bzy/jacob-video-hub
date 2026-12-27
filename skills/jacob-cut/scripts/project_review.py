@@ -173,7 +173,9 @@ def project_context(root, movie, approval, fps, cover, identity, brief, rows, ta
         "frames": clock["frames"],
         "cover": cover,
         "check_frames": points,
-        "review_points": project_schedule(root, clock, brief, rows, table),
+        "review_points": project_schedule(
+            root, clock, brief, rows, table, cover_offsets={view: cover}
+        ),
         "timeline_sha256": digest(root / "正文.json"),
         "approval_sha256": digest(approval),
         "subtitle_sha256": digest(root / "字幕.srt"),
