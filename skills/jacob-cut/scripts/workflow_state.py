@@ -45,12 +45,14 @@ class Workflow:
             self.project.get("schema") == SCHEMA,
             "旧工程请在 v9.0.0-p0 续剪，迁移须另建目录逐项复核",
         )
-        self.pin = load(root / "versions.lock")
+        pin = root / "versions.lock"
+        require(pin.is_file() and not pin.is_symlink(), "缺工程原始版本锁或版本锁为链接")
+        self.pin = load(pin)
         runtime = lock()
         require(
             self.pin["content"] == runtime["content"]
             and self.pin["release"] == runtime["release"],
-            "运行版本变化，恢复工程锁定版本 " + str(self.pin.get("commit")),
+            "运行版本变化，恢复工程版本锁对应的原版 " + str(self.pin.get("commit")),
         )
         validate(self.project, self.style)
         self.graph = graph(self.project, self.style)

@@ -236,8 +236,23 @@ def scan_dialogue(flow, args):
         )
 
 
+def check_project_version(root):
+    """Standalone reports still work without a project. Locked projects must use their own engine."""
+    markers = ("project.json", "versions.lock", "pipeline-v2.json")
+    if not any(os.path.lexists(root / name) for name in markers):
+        return
+    if os.path.lexists(root / "pipeline-v2.json"):
+        raise ValueError("请在 V2 入口按工程版本锁恢复")
+    for name in ("project.json", "versions.lock"):
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("请先核实本期工程描述与版本锁")
+    Workflow(root)
+
+
 def main():
     if len(sys.argv) >= 3 and sys.argv[2] == "handwriting-all":
+        check_project_version(Path(sys.argv[1]).resolve())
         # No project initialization or mutation, so locked legacy exports can also be inspected.
         runner = Path(__file__).resolve().parents[1] / "modules/jacob-broll/scripts/run.py"
         code = subprocess.run([sys.executable, "-B", runner, "handwriting-all",
@@ -245,6 +260,8 @@ def main():
         raise SystemExit(code)
     args = cli()
     root = args.project.resolve()
+    if args.cmd in ("pipeline-cover", "pipeline-check"):
+        check_project_version(root)
     if args.cmd == "pipeline-cover":
         from production_check import prepare_cover
         print(json.dumps(prepare_cover(root, args.workspace, args.covers, args.screening),ensure_ascii=False,indent=2))

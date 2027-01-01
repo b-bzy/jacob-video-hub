@@ -14,19 +14,20 @@ MAIN = ("video-production", "cut", "layout", "head", "cover", "publish")
 MODULES = ("roughcut", "audio", "subtitle", "storyboard", "broll", "enhance", "cut-review")
 
 
-def targets():
-    skills = HUB / "skills"
+def targets(root=None):
+    root = root or HUB
+    skills = root / "skills"
     return {
-        "jacob-video-hub": HUB,
+        "jacob-video-hub": root,
         **{f"jacob-{name}": skills / f"jacob-{name}" for name in MAIN},
         **{f"jacob-{name}": skills / "jacob-cut" / "modules" / f"jacob-{name}"
            for name in MODULES},
     }
 
 
-def receipt_path(dest):
+def receipt_path(dest, root=None):
     # Distinguish simultaneous local releases, including ZIP installations.
-    key = hashlib.sha256(os.fsencode(HUB)).hexdigest()[:16]
+    key = hashlib.sha256(os.fsencode(root or HUB)).hexdigest()[:16]
     return dest / f".jacob-video-hub-{key}.json"
 
 
@@ -152,9 +153,15 @@ def main(argv=None):
                         help="目标目录，默认 ~/.agents/skills")
     parser.add_argument("--entry-only", action="store_true", help="仅处理 jacob-video-hub 总入口")
     parser.add_argument("--apply", action="store_true", help="执行所列变更")
+    parser.add_argument("--lock-sha256", help="按发行页的清单摘要核对整个安装包")
     parser.add_argument("--uninstall", action="store_true", help="仅解除当前包创建且未变动的软链接")
     try:
-        return run(parser.parse_args(argv))
+        args = parser.parse_args(argv)
+        if args.lock_sha256 and not args.uninstall:
+            sys.dont_write_bytecode = True
+            from verify_package import verify
+            verify(HUB, args.lock_sha256)
+        return run(args)
     except (UnicodeError, json.JSONDecodeError):
         print("安装清单无法读取，原文件已保留。", file=sys.stderr)
         return 2

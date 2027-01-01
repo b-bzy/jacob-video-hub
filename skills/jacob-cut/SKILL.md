@@ -3,10 +3,12 @@ name: jacob-cut
 description: 知识类口播视频的剪辑与包装总流程：定变量 → 粗剪+音频 → 字幕校对 → A/B-roll 切换与逐幕分镜评审 → 三画幅版式、背景板与交付。支持按工程续剪、检查阶段产物和局部返工。调用 Jacob 剪辑 pipeline 默认联动 Jacob-cover 和 Jacob-publish 做封面和本地交付。默认高清母版，低清区域按需转 Jacob-enhance 规划。
 ---
 
-独立启动时，从本文件所在目录运行 `python3 ../../scripts/hub.py check-update --quiet`，只提醒，不修改源码。总控已检查则跳过。子流程继承 `JACOB_HUB_UPDATE_CHECKED=1`，离线用 `JACOB_HUB_OFFLINE=1`。无网络时继续本地工作，旧工程保留版本锁。
+独立启动时，从本文件所在目录运行 `python3 -B ../../scripts/hub.py check-update --quiet`，只提醒，不修改源码。总控已检查则跳过。子流程继承 `JACOB_HUB_UPDATE_CHECKED=1`，离线用 `JACOB_HUB_OFFLINE=1`。无网络时继续本地工作，旧工程保留版本锁。
 # Jacob-cut
 
-用户说“调用 Jacob 剪辑 pipeline”“用 Jacob 视频制作系统剪这条”“完整出片”时，默认完成[本地制作与交付检查](references/28-production.md)。先建原片内容保留表。讲解视频先看可前置的真实示范，保住背景和因果。正式交付要核三版视频、四种封面、实际首帧与发布材料。缺成图就调用 Cover 继续做。只要粗剪、预览或指定单项时按该范围停止。
+新作默认按 [V2 制作总控](../jacob-video-production/SKILL.md) 和 [V2 交接格式](../../hub_v2/README.md) 准备。作者决定开头，不自行更换原话、画面与顺序。局部调速要有匹配本版的审定。分镜按画幅独立规划，读回实际取景和关键读数。已有旧工程先用其原包核对版本锁。下列指令供明确选择 Cut 单项工具或续办原版本工程时使用。
+
+用户说“调用 Jacob 剪辑 pipeline”“用 Jacob 视频制作系统剪这条”“完整出片”时，默认完成[本地制作与交付检查](references/28-production.md)。先建原片内容保留表。讲解视频先确认作者开头，正文的真实演示和背景要保持因果。正式交付要核三版视频、四种封面、实际首帧与发布材料。缺成图就调用 Cover 继续做。只要粗剪、预览或指定单项时按该范围停止。
 
 口播和录屏都走[三轮全段听审](references/27-dialogue-review.md)。在所选人声轨听 source，剪完从头到尾听 rough，装配后逐画幅听 final。每轮运行 `dialogue-scan`、实际听辨、填写记录并执行 `dialogue-finish`。无候选段也要听。实听确认的残留按精确边界返工，保护限定词、字头字尾和有效操作。重做后重新听审和对时。
 
@@ -14,13 +16,13 @@ description: 知识类口播视频的剪辑与包装总流程：定变量 → �
 
 ## 启动和工程锁定
 
-接手已有工程时，先执行 `python3 scripts/resume.py 工程目录 --json`，读 [换会话与恢复](references/20-resume.md)。用返回的锁定引擎查看原片身份、缺失资源、上次记录和待办。按 listening 逐刀复听。旧试剪要另开待核工程时，用 stage-dialogue 复验口播和字幕。不得自动升级或沿用未核结论。
+接手已有工程时，先执行 `python3 -B scripts/resume.py 工程目录 --json`，读 [换会话与恢复](references/20-resume.md)。用返回的锁定引擎查看原片身份、缺失资源、上次记录和待办。按 listening 逐刀复听。旧试剪要另开待核工程时，用 stage-dialogue 复验口播和字幕。不得自动升级或沿用未核结论。
 
 涉及版式和开场的候选试验先看[Layout 与 Head 独立复现、联测和回退](references/22-companions.md)。只在本期明确选用锁场变焦时，按[片头交接](references/19-head-handoff.md)做等长窗口检查。初次接入先看原画及试样。出现裁切、口型或声音问题时保留原画，记录不适用的版本和原因。
 
 只试口播、校词、原话触发或声音时，先走[口播与分镜复验](references/18-dialogue.md)。按具体问题选一份能单独运行的对照。已有实片和单镜记录时先只读核对，重剪换新目录。
 
-按[实片核对](references/16-project-checks.md)验收。仅对明确授权的范围操作。原工程按 versions.lock 锁定；首次安装先执行 `python3 scripts/verify_install.py`。
+按[实片核对](references/16-project-checks.md)验收。仅对明确授权的范围操作。原工程按 versions.lock 锁定；首次安装先执行 `python3 -B scripts/verify_install.py`。
 
 从技能真实路径解析相对链接。当用户点名 pipeline、完整制作或委托多阶段联动且存在 [jacob-pipeline](../Jacob风格库/jacob-pipeline/SKILL.md) 配置，且用户委托直接出片时，按该配置选择可用的 ChatCut 预设、自动决定时长并自主审稿。下文需要用户逐步确认的环节改为记录实际审核主体、版本和判断依据，保留分镜与验收检查。只要初案或明确要求过稿时仍按原流程停在相应步骤。
 
@@ -44,13 +46,13 @@ description: 知识类口播视频的剪辑与包装总流程：定变量 → �
 
 要把已复核的单镜试剪移入新工程，先看[试剪导入与恢复](references/17-trial-project.md)。原工程不变，新工程逐步重核。
 
-正式剪辑或续剪先读 [工程使用说明](references/11-workflow.md)。在作品过程目录建独立工程。首次用 `python3 scripts/workflow.py 工程目录 init --source 原片路径 --fps 正文帧率 --visual-mode 剪法 --goal 本次范围`，已有工程按 resume 返回的目录运行 `python3 scripts/workflow.py 工程目录 status --json`。加载 project.json、style.json 和唯一的 正文.json，按 next 处理。原片初案、单项诊断或独立小样仍可走对应步骤。
+正式剪辑或续剪先读 [工程使用说明](references/11-workflow.md)。在作品过程目录建独立工程。首次用 `python3 -B scripts/workflow.py 工程目录 init --source 原片路径 --fps 正文帧率 --visual-mode 剪法 --goal 本次范围`，已有工程按 resume 返回的目录运行 `python3 -B scripts/workflow.py 工程目录 status --json`。加载 project.json、style.json 和唯一的 正文.json，按 next 处理。原片初案、单项诊断或独立小样仍可走对应步骤。
 
-粗剪先查[原片停顿和轻声](references/24-source-pauses.md)。剪完用 `python3 scripts/workflow.py 工程目录 source-pauses` 看原话、去留与实际接回帧。逐处复听，不能拿变速后的空清单代替原片扫描。
+粗剪先查[原片停顿和轻声](references/24-source-pauses.md)。剪完用 `python3 -B scripts/workflow.py 工程目录 source-pauses` 看原话、去留与实际接回帧。逐处复听，不能拿变速后的空清单代替原片扫描。
 
-正式锁分镜前核对镜内原话。审片前用 `python3 scripts/review_points.py 工程目录` 查看[本期必查项、剪口与镜头帧](references/23-review-points.md)。只在实核后填写观察。
+正式锁分镜前核对镜内原话。审片前用 `python3 -B scripts/review_points.py 工程目录` 查看[本期必查项、剪口与镜头帧](references/23-review-points.md)。只在实核后填写观察。
 
-每步按下表和清单执行，将实际产物放入工程。用 `check 阶段` 检查，复核后用 `complete 阶段 --note 实际依据` 登记。退回用 `invalidate 阶段 --note 原因`。三个子命令前均加 `python3 scripts/workflow.py 工程目录`。禁止直接修改 state.json、跳过授权、拿旧报告或预览结果作为本次定稿。只有 goal 为 review、对应画幅全部完成并经实际审看，才能按委托交付定稿。程序不替代审稿、实听和真机预览。
+每步按下表和清单执行，将实际产物放入工程。用 `check 阶段` 检查，复核后用 `complete 阶段 --note 实际依据` 登记。退回用 `invalidate 阶段 --note 原因`。三个子命令前均加 `python3 -B scripts/workflow.py 工程目录`。禁止直接修改 state.json、跳过授权、拿旧报告或预览结果作为本次定稿。只有 goal 为 review、对应画幅全部完成并经实际审看，才能按委托交付定稿。程序不替代审稿、实听和真机预览。
 
 ## 开工与续剪
 
@@ -89,7 +91,7 @@ description: 知识类口播视频的剪辑与包装总流程：定变量 → �
 
 ## 分镜和画面判断
 
-- 只要初案时可直接按原片时间做 04，标明未粗剪。运行 `python3 scripts/check_plan.py 任务.json 分镜.json` 后停在待确认。不制作正式资产、不合成、不导出。删剪或变速后重新对时和评审。
+- 只要初案时可直接按原片时间做 04，标明未粗剪。运行 `python3 -B scripts/check_plan.py 任务.json 分镜.json` 后停在待确认。不制作正式资产、不合成、不导出。删剪或变速后重新对时和评审。
 - 录屏明确记录 `edit_mode` 和 `edit_reason`。密集板书优先人像加看板拆解 `board_rebuild`，操作演示优先保留完整同步录屏加独立线稿 `screen_plus`。用户选择优先。难判断时同一段原声各出一张样帧。真人与原声保持同步。
 - 机制、因果、对比、结构段即使选原片也交线稿候选与逐拍动作。数据和界面要能回查证据。单轨互斥，进度条不计覆盖，语义版按顶层 progress 配置预留位置。连续静止 <3 秒，布局按章稳定、变化 ≤6 次。新增画面占比 65–70% 只作参考，偏离说明原因，全屏 ≤25%。不靠常驻层凑覆盖。
 - 按需小标题逐字轻跳，一字一声轻键音。完整标题退出后再落笔，笔尖接触纸面才有纸声，箭头和卡片落位静音。注意标题时长占用本镜时间，不能把之后的动作统一推迟。
@@ -105,7 +107,7 @@ description: 知识类口播视频的剪辑与包装总流程：定变量 → �
 
 ## 按需处理画质
 
-新建正式剪辑默认 `--profile master`。粗剪后、正式合成前，按[画质交接](references/26-enhance.md)检查实际显示尺寸。以本期已核实的版式为准，使用 `python3 scripts/workflow.py 工程目录 quality` 查看分流。只有像素不足或实看发现模糊等问题的区域交给 [Jacob-enhance](modules/jacob-enhance/SKILL.md)。可编辑文字和图解按目标画布重绘。保留原片、原声和时间轴。当前只输出处理建议，不能声称已完成 AI 修复。
+新建正式剪辑默认 `--profile master`。粗剪后、正式合成前，按[画质交接](references/26-enhance.md)检查实际显示尺寸。以本期已核实的版式为准，使用 `python3 -B scripts/workflow.py 工程目录 quality` 查看分流。只有像素不足或实看发现模糊等问题的区域交给 [Jacob-enhance](modules/jacob-enhance/SKILL.md)。可编辑文字和图解按目标画布重绘。保留原片、原声和时间轴。当前只输出处理建议，不能声称已完成 AI 修复。
 
 ## 高清导出
 

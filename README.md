@@ -4,14 +4,24 @@
 
 > **开源 · MIT**　[许可全文](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)。可用于个人和商业项目。已有独立许可的组件依各自条款使用。
 
-[下载 v0.2.0 完整包](https://github.com/b-bzy/jacob-video-hub/releases/download/v0.2.0/jacob-video-hub-0.2.0.zip) · [稳定版本与变更记录](https://github.com/b-bzy/jacob-video-hub/releases) · [使用前准备](#开始前准备什么)
+[下载 v0.3.0 完整包](https://github.com/b-bzy/jacob-video-hub/releases/download/v0.3.0/jacob-video-hub-0.3.0.zip) · [稳定版本与变更记录](https://github.com/b-bzy/jacob-video-hub/releases) · [使用前准备](#开始前准备什么)
+
+## V2 三画幅工作流
+
+同一条口播可以在横屏、竖屏和 3∶4 里使用不同的镜头数。三幅共用原声、剪口和章节时点。默认保留作者开头的原话、原画和顺序。查看[输入格式和逐步命令](hub_v2/README.md)。
+
+- **分镜**　按正文时钟分别安排三幅镜头，逐镜核对原片区间、原声和关键帧。只看导演方案时停在剪前。先审分镜时，未经本版确认不渲染。
+- **节奏**　先审阅停顿和剪口。需要调速时，明确给出讲解段的倍速及依据。变动后重新核对词尾、字幕、操作和章节。
+- **清晰度**　按原片和本期授权库核对素材。按原始有效像素计算裁区和放大倍数，逐幅核对编码后的实际画面。实录中的数字、单位、指针和回显需逐项核实。
+
+准备带时码的原话、30 fps 视频、48 kHz 单声道主讲音轨及本期授权素材。助手可依据本期风格要求和已有的 Lemo-Opuscar 方案整理分镜。外部图解、录屏和动画要由你提供获准使用的文件。V2 输出三幅正文视频和读回材料。单独的封面、片头、发布准备和旧工程恢复仍可使用下列原有工具。按作品需要另行选择，不自动向平台发送内容。
 
 ## 先选你要做的事
 
 | 需要 | 给支持 Skill 的助手的第一句话 |
 | --- | --- |
 | 体验一个示例 | 用内置测试画面演示文字片头，只输出本地预览。 |
-| 剪一条完整视频 | 用 Jacob 视频制作系统处理我指定的录屏。先展示操作结果，保留我为什么做它的背景。输出三种画幅、配套封面和文案，只保存在本机。 |
+| 剪一条完整视频 | 用 Jacob 视频制作系统处理我指定的录屏。保留我的开头，用三幅独立分镜展示操作过程。输出三种画幅、配套封面和文案，只保存在本机。 |
 | 先看粗剪 | 只剪无意义的重复和长停顿，保留原声，给我剪辑表和底片就停。 |
 | 继续旧工程 | 先检查这个工程上次用的版本，列出缺失素材和待办，保留已确认的剪口。 |
 
@@ -19,6 +29,7 @@
 
 ```text
 Jacob 视频制作系统 · jacob-video-production
+├── hub_v2              分段节奏、独立分镜、清晰度与成片读回
 ├── Jacob-cut            剪辑总控
 │   ├── Roughcut         粗剪
 │   ├── Audio            声音处理
@@ -65,22 +76,25 @@ Cut 的七个模块跟随 Cut 发版，可单独查阅 [Roughcut](skills/jacob-c
 
 ### 先跑一个离线示例
 
-下载 ZIP 解压，或运行 `git clone https://github.com/b-bzy/jacob-video-hub.git`。以下命令从解压后的项目根目录执行。建议在 macOS 上用 Python 3.11 或 3.12；Linux 需另行检查字体。Windows 原生环境未验收。先安装支持 libx264 和 AAC 的 FFmpeg。
+下载 [发行 ZIP](https://github.com/b-bzy/jacob-video-hub/releases/tag/v0.3.0) 和随附的 `SHA256SUMS`，在包外核对 ZIP 摘要后解压到全新目录。使用独立环境安装依赖。V2 包会验证完整文件和目录集合，虚拟环境、工作工程、缓存、Git 元数据和额外文件都放在包外。
+
+在解压目录运行以下命令。将 `HUB_LOCK_SHA` 设为从发行页单独取得的 `modules.lock.json` 文件 SHA-256。取值前先核对下载来源，不能用待核目录中的文件给自己签字。
 
 ~~~sh
 python3 --version
 ffmpeg -version
 ffprobe -version
-python3 -m venv .venv
-. .venv/bin/activate
+python3 -m venv ../hub-venv
+. ../hub-venv/bin/activate
 python -m pip install -r requirements.txt
-python scripts/verify_package.py
-python scripts/hub.py doctor
-python scripts/hub.py setup --demo
+python -I -B hub_v2/run.py --lock-sha256 "$HUB_LOCK_SHA" verify
+python -B scripts/verify_package.py --lock-sha256 "$HUB_LOCK_SHA"
+python -B scripts/hub.py doctor
+python -B scripts/hub.py setup --demo
 OUT="$(mktemp -d)"
-python scripts/demo.py "$OUT/三画幅"
+python -B scripts/demo.py "$OUT/三画幅"
 PYTHON=python sh skills/jacob-head/examples/choice/reproduce.sh "$OUT/片头"
-python skills/jacob-head/examples/choice/compare.py "$OUT/片头"
+python -B skills/jacob-head/examples/choice/compare.py "$OUT/片头"
 printf '%s\n' "$OUT"
 ~~~
 
@@ -89,14 +103,14 @@ printf '%s\n' "$OUT"
 ### 安装到支持 SKILL.md 的助手
 
 ~~~sh
-python scripts/install.py
-python scripts/install.py --apply
-python scripts/hub.py setup
+python -B scripts/install.py --lock-sha256 "$HUB_LOCK_SHA"
+python -B scripts/install.py --lock-sha256 "$HUB_LOCK_SHA" --apply
+python -B scripts/hub.py setup
 ~~~
 
-第一行只预览，第二行将总控、五个主工具和七个内置工具链接到 `~/.agents/skills`。同名入口冲突会停止；已有开发版可以改用 `python scripts/install.py --entry-only --apply` 只安装独立 Hub 总入口。可加 `--dest 目录` 指定助手实际读取的位置。保持仓库路径不变，按宿主要求刷新 Skill 列表或新建会话。
+第一行只预览，第二行将总控、五个主工具和七个内置工具链接到 `~/.agents/skills`。同名入口冲突会停止；已有开发版可以改用 `python -B scripts/install.py --entry-only --apply` 只安装独立 Hub 总入口。可加 `--dest 目录` 指定助手实际读取的位置。保持仓库路径不变，按宿主要求刷新 Skill 列表或新建会话。
 
-也可直接请助手读本项目的 [SKILL.md](SKILL.md)。执行 `python scripts/hub.py setup --edit` 修改设置，`python scripts/install.py --uninstall` 预览卸载，明确解除本包管理的链接时再加 `--apply`。不会删除个人作品。
+也可直接请助手读本项目的 [SKILL.md](SKILL.md)。执行 `python -B scripts/hub.py setup --edit` 修改设置，`python -B scripts/install.py --uninstall` 预览卸载，明确解除本包管理的链接时再加 `--apply`。不会删除个人作品。
 
 ## 第一次使用会问你什么
 
@@ -113,10 +127,12 @@ python scripts/hub.py setup
 
 ## 从原片到交付
 
-1. **建项与理解原片。** Publish 为本期建立目录。保留原声、转写和关键内容表，对齐背景、问题、原因、做法、结果与演示。需要提前展示效果时，同步移动讲解、点击和画面响应。
+先用 [V2 三画幅工作流](hub_v2/README.md) 制作正文，按实际需要调用下列工具完成其它步骤。继续旧工程时沿用原版本的交接流程。
+
+1. **建项与理解原片。** Publish 为本期建立目录。保留原声、转写和关键内容表，对齐背景、问题、原因、做法、结果与演示。开头由作者决定。正文重排须同步移动讲解、点击和画面响应。
 2. **粗剪与声音。** Cut 逐段听原片，处理无意义的重复、长停顿和噪声。保住否定、数量、弱读与有效操作。粗剪后复听完整底片。
 3. **字幕与分镜。** 校正专名，锁定正文时间轴。按原话选择人像、真实录屏、局部强调和图解。在允许范围内检索旧素材，确认后再复制到本期。
-4. **排版与开场。** Layout 分别排三种画幅。Head 根据首句选款，第一秒就要看操作时可以直接进入正片。Enhance 只为低清区域提出处理方案。
+4. **排版与开场。** Layout 分别排三种画幅。Head 根据首句选款，第一秒就要看操作时可以直接进入正片。Enhance 提供低清区域处理建议，V2 检查实际裁区和编码结果。
 5. **封面与实片核验。** Cover 生成四种构图，Publish 编码对应首帧。逐版核对第二帧、字幕、音画、章节和遮挡，实际复听成片。技术检查和本人签收分别记录。
 6. **交付。** 生成本地成片、封面、标题、正文、标签与清单。需要备份或草稿时再启用对应模块。最终提交由本人执行。
 
@@ -141,19 +157,28 @@ python scripts/hub.py setup
 按 SKILL.md 的启动约定，每次开始一项工作时，联网检查 Hub 最新稳定发布。直接调用子 Skill 也使用相同规则。单次联动只提醒一次。版本检查仅请求公开版本信息，不上传项目名、文件路径或素材。可在本机关闭联网检查。
 
 ~~~sh
-python scripts/hub.py check-update
-python scripts/hub.py check-update --offline
+python -B scripts/hub.py check-update
+python -B scripts/hub.py check-update --offline
 ~~~
 
-总控检查后，子命令带 `JACOB_HUB_UPDATE_CHECKED=1` 跳过本轮重复查询。设置 `JACOB_HUB_OFFLINE=1` 可离线执行。脚本单独使用时，可以运行 `python scripts/run.py skills/jacob-cut/scripts/workflow.py --help`，它会读取用户配置、设置作品和状态路径并执行版本提示。检查请求会向 GitHub 暴露通常的网络连接信息。
+总控检查后，子命令带 `JACOB_HUB_UPDATE_CHECKED=1` 跳过本轮重复查询。设置 `JACOB_HUB_OFFLINE=1` 可离线执行。脚本单独使用时，可以运行 `python -B scripts/run.py skills/jacob-cut/scripts/workflow.py --help`，它会读取用户配置、设置作品和状态路径并执行版本提示。检查请求会向 GitHub 暴露通常的网络连接信息。
 
 > 发现新版。可查看变更记录、稍后处理，或确认安装。当前工程继续使用原版本。
 
-更新由你决定。下载新版到独立目录，核对发行说明和包摘要，运行示例。保留旧目录与工程锁，确认后先用旧目录的卸载预览和解除命令，再从新版安装链接。失败可从旧目录重新安装。旧工程优先使用工程锁定的版本。网络不可用、接口限流或版本信息异常时继续本地工作。通过 ZIP 安装的用户同样可收到提醒，无需配置 Git 远端。
+旧包与新版并排保留。升级工具只切换原包收据持有、身份和指向均未改变的入口。用 `OLD_HUB` 指定原 v0.2.0 安装目录，`HUB_LOCK_SHA` 使用新版本发行页上的摘要。自定义安装目录时，所有命令都要传相同的 `--dest`。
+
+~~~sh
+python -B scripts/upgrade.py --from "$OLD_HUB" --lock-sha256 "$HUB_LOCK_SHA"
+python -B scripts/upgrade.py --from "$OLD_HUB" --lock-sha256 "$HUB_LOCK_SHA" --apply
+~~~
+
+先预览，再执行。要回到旧版，加入 `--rollback`，预览无误后再加 `--apply`。如切换被中断，使用 `--recover --apply` 恢复中断前状态。旧版目录必须与发行清单一致。发现缺件或外部改动时停止，核实本机原版与入口身份。软件升级不会改写作品的版本锁。
+
+旧工程从原版本目录调用 `python -B skills/jacob-cut/scripts/resume.py 工程目录 --json`。版本锁不匹配时，先找回正确的安装包。网络不可用时也可离线核查和制作。
 
 ## 检查已下载的版本
 
-`python scripts/verify_package.py` 按随包 [modules.lock.json](modules.lock.json) 逐项核对文件，识别缺失或变动，不检查新增的个人文件。它检查包内一致性。核对下载来源时请另行比对发布页记录的 SHA-256。维护者更新流程不在客户端执行。
+先核对 ZIP 文件的 SHA-256，再核对解压包的 [modules.lock.json](modules.lock.json) 与发行页摘要。运行 `python -B scripts/verify_package.py --lock-sha256 "$HUB_LOCK_SHA"`，逐项检查内容、路径、权限及目录集合。V2 每次启动都要提供相同的已核摘要。
 
 ## 许可与隐私反馈
 
